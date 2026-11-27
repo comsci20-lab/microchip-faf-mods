@@ -31,7 +31,8 @@ end
 function Apply(draft, save)
     local clean, problem = Validate(draft)
     if not clean then return false, problem end
-    local bindingType = type(SetStrategicIconScales)
+    local binding = rawget(_G, 'SetStrategicIconScales')
+    local bindingType = type(binding)
     if bindingType ~= 'function' and bindingType ~= 'cfunction' then
         return false, 'Live scaling requires the updated Microchip game engine.'
     end
@@ -39,7 +40,7 @@ function Apply(draft, save)
     for _, icon in ipairs(Catalog) do
         if clean[icon.key] ~= 100 then payload[prefix .. icon.key] = clean[icon.key] end
     end
-    local ok, applied = pcall(SetStrategicIconScales, payload)
+    local ok, applied = pcall(binding, payload)
     if not ok or not applied then return false, 'Could not apply icon sizes. Settings have not been saved.' end
     if save then Prefs.SetToCurrentProfile(preference, clean) end
     return true, 'Applied live. Sizes saved for future games.'
