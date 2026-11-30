@@ -14,6 +14,7 @@ function IsLagQuestion(text)
     if type(text) ~= 'string' or string.find(string.lower(text), '^%s*bot[%s:]') then return false end
     local words = Words(text)
     if not string.find(words, '[^%w]lag') then return false end
+    if string.find(words, '^%s*lag%s*$') then return true end
     if string.find(words, '%?') then return true end
     for _, ask in ipairs({' who ', ' whos ', ' whose ', " who's ", ' someone ', " someone's ", ' anyone '}) do
         if string.find(words, ask, 1, true) then return true end

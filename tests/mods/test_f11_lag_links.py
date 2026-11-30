@@ -217,7 +217,7 @@ class LagBotTests(unittest.TestCase):
         self.g = self.lua.globals()
 
     def test_questions_from_replay_chat(self):
-        for text in ('lag?', 'who lag?', 'who lags', 'whos lagging', "who's lagging", 'whose lagging',
+        for text in ('lag', ' LAG ', 'lag?', 'who lag?', 'who lags', 'whos lagging', "who's lagging", 'whose lagging',
                      'who is actually lagging?', 'someone lagging', 'laggy???', 'am i lagging ?', 'Who LAGS'):
             self.assertTrue(self.g.IsLagQuestion(text), text)
 
