@@ -54,7 +54,8 @@ local function Monitor(focus)
                 if not unit:IsDead() and not IsAlly(focus, unit:GetArmy()) and unit.GetFractionComplete
                     and Config.Selected(settings, unit:GetUnitId(), unit:GetBlueprint()) then
                     table.insert(candidates, {unit = unit, id = unit:GetEntityId(), blueprint = unit:GetUnitId(),
-                        structure = unit:IsInCategory('STRUCTURE'), position = unit:GetPosition(), building = unit:GetFractionComplete() < 1})
+                        structure = unit:IsInCategory('STRUCTURE'), bomber = unit:IsInCategory('BOMBER'),
+                        position = unit:GetPosition(), building = unit:GetFractionComplete() < 1})
                 end
             end
             local groups = Groups.Build(candidates)

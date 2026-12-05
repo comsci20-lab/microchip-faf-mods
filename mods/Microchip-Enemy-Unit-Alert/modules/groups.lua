@@ -1,30 +1,46 @@
--- A group covers selected units of one blueprint within 30 map units of its seed.
+-- Ordinary mobile units group around a seed; bombers link to nearby wingmates.
 local rangeSquared = 30 * 30
+local bomberRangeSquared = 90 * 90
+
+local function Nearby(a, b, limit)
+    local dx = a.position[1] - b.position[1]
+    local dz = a.position[3] - b.position[3]
+    return dx * dx + dz * dz <= limit
+end
 
 function Build(units)
     table.sort(units, function(a, b) return a.id < b.id end)
-    local groups, byType = {}, {}
+    local groups, byType, assigned = {}, {}, {}
     for _, item in ipairs(units) do
-        -- Structures get an individual sighting at their own coordinates.
-        local candidates = {}
         if not item.structure then
-            candidates = byType[item.blueprint] or {}
-            byType[item.blueprint] = candidates
+            local peers = byType[item.blueprint] or {}
+            byType[item.blueprint] = peers
+            table.insert(peers, item)
         end
-        local group
-        for _, candidate in ipairs(candidates) do
-            local dx = item.position[1] - candidate.seed.position[1]
-            local dz = item.position[3] - candidate.seed.position[3]
-            if dx * dx + dz * dz <= rangeSquared then group = candidate; break end
-        end
-        if not group then
-            group = {seed = item, members = {}, position = {0, 0, 0}, building = 0}
+    end
+    for _, seed in ipairs(units) do
+        if not assigned[seed.id] then
+            local group = {seed = seed, members = {seed}, position = {0, 0, 0}, building = 0}
             table.insert(groups, group)
-            table.insert(candidates, group)
+            assigned[seed.id] = true
+            local peers = byType[seed.blueprint] or {}
+            local index = 1
+            while index <= table.getn(group.members) do
+                local member = group.members[index]
+                if member.building then group.building = group.building + 1 end
+                for axis = 1, 3 do group.position[axis] = group.position[axis] + member.position[axis] end
+                if not seed.structure and (index == 1 or seed.bomber) then
+                    local limit = seed.bomber and bomberRangeSquared or rangeSquared
+                    for _, other in ipairs(peers) do
+                        if not assigned[other.id] and Nearby(member, other, limit) then
+                            assigned[other.id] = true
+                            table.insert(group.members, other)
+                        end
+                    end
+                end
+                index = index + 1
+            end
         end
-        table.insert(group.members, item)
-        if item.building then group.building = group.building + 1 end
-        for axis = 1, 3 do group.position[axis] = group.position[axis] + item.position[axis] end
     end
     for _, group in ipairs(groups) do
         local count = table.getn(group.members)
