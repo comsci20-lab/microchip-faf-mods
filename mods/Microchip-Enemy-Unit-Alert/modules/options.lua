@@ -6,6 +6,27 @@ local Edit = import('/lua/maui/edit.lua').Edit
 local Popup = import('/lua/ui/controls/popups/popup.lua').Popup
 local Config = import('/mods/Microchip-Enemy-Unit-Alert/modules/settings.lua')
 
+local techLevels = {TECH1 = 'Tech 1', TECH2 = 'Tech 2', TECH3 = 'Tech 3'}
+
+local function UnitTitle(bp, id)
+    local name = Config.UnitName(bp, id)
+    local role = LOC(bp.Description or '')
+    if name == '' or name == id then name = role end
+    if name == '' then name = 'Unnamed unit' end
+    if role ~= '' and role ~= name then name = name .. ' - ' .. role end
+
+    local level = 'Unclassified'
+    for _, category in ipairs(bp.Categories or {}) do
+        if category == 'EXPERIMENTAL' then
+            level = 'Experimental'
+            break
+        end
+        level = techLevels[category] or level
+    end
+    local faction = (bp.General or {}).FactionName or ''
+    return name .. ' (' .. (faction ~= '' and faction .. ', ' or '') .. level .. ')'
+end
+
 function Open(parent)
     parent = parent or GetFrame(0)
     local panel = Group(parent)
@@ -54,11 +75,8 @@ function Open(parent)
     for _, id in ipairs(EntityCategoryGetUnitList(categories.SELECTABLE)) do
         local bp = __blueprints[id]
         if bp then
-            local name = Config.UnitName(bp, id)
-            local role = LOC(bp.Description or '')
-            local faction = (bp.General or {}).FactionName or ''
-            local title = name .. (role ~= '' and role ~= name and ' - ' .. role or '') .. ' (' .. faction .. ', ' .. id .. ')'
-            table.insert(catalog, {id = id, title = title, search = string.lower(title)})
+            local title = UnitTitle(bp, id)
+            table.insert(catalog, {id = id, title = title, search = string.lower(title .. ' ' .. id)})
         end
     end
     table.sort(catalog, function(a, b) return a.search < b.search end)
