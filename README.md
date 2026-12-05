@@ -15,7 +15,6 @@ Standalone UI mods for Forged Alliance Forever, by Microchip.
 | Icon Mod | `Microchip-Icon-Mod` | Live icon scaling requires the updated engine and UI Mod Tools |
 | Offline Chat | `Microchip-Offline-Chat` | Compatible engine plus separately installed translator and language packs |
 | Enemy Unit Alert | `Microchip-Enemy-Unit-Alert` | Toggle alerts for selected enemies in shared team vision and choose map markers, F7 pings or allied chat in UI Mods Options. Automatic sightings require the visible-enemy engine helper. |
-| Threat Alerts | `Microchip-Threat-Alerts` | Local alerts for newly spotted major threats; requires the updated engine |
 | Team Colour Bands | `Microchip-Team-Colour-Bands` | Display-only team colours |
 
 ## Install or update
