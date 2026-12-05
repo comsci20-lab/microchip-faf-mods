@@ -47,7 +47,7 @@ function Draw(group, color)
                 local x = math.max(0, math.min(size[1], center[1] + radius * math.cos(angle)))
                 local z = math.max(0, math.min(size[2], center[3] + radius * math.sin(angle)))
                 table.insert(points.CoordinatesX, x)
-                table.insert(points.CoordinatesY, GetSurfaceHeight and GetSurfaceHeight(x, z) or center[2])
+                table.insert(points.CoordinatesY, center[2])
                 table.insert(points.CoordinatesZ, z)
             end
             local stroke = import('/lua/ui/game/painting/BrushStroke.lua').CreateBrushStroke(points, color)

@@ -22,6 +22,7 @@ local function Monitor(focus)
     local lastPing = {}
     alertQueue = {}
     local nextSendTick = 0
+    local warnedAboutDrawing = false
     local ping = import('/lua/ui/game/ping.lua')
     local chat = import('/lua/ui/game/chat/ChatController.lua')
     while GetFocusArmy() == focus and not IsObserver() do
@@ -67,7 +68,13 @@ local function Monitor(focus)
                     local army = GetArmiesTable().armiesTable[focus]
                     local role = LOC(unit:GetBlueprint().Description or '')
                     if role ~= '' and role ~= name then name = role .. ' (' .. name .. ')' end
-                    if count > 1 and (settings.marker or settings.ping) then Groups.Draw(group, army.color) end
+                    if count > 1 and (settings.marker or settings.ping) then
+                        local ok, reason = pcall(Groups.Draw, group, army.color)
+                        if not ok and not warnedAboutDrawing then
+                            WARN('Microchip Enemy Unit Alert: circle drawing failed: ' .. tostring(reason))
+                            warnedAboutDrawing = true
+                        end
+                    end
                     if settings.ping then
                         local ids = {}
                         for _, member in ipairs(group.members) do table.insert(ids, member.id) end
