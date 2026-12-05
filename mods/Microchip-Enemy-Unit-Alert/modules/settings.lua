@@ -7,6 +7,7 @@ function Settings()
         current = prefs.GetFromCurrentProfile(key) or {
             marker = false, ping = true, chat = true, units = {},
         }
+        if current.enabled == nil then current.enabled = true end
     end
     return current
 end

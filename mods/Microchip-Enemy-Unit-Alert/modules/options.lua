@@ -37,9 +37,10 @@ function Open(parent)
     end
 
     local saved = Config.Settings()
-    local draft = {marker = saved.marker, ping = saved.ping, chat = saved.chat, units = {}}
+    local draft = {enabled = saved.enabled, marker = saved.marker, ping = saved.ping, chat = saved.chat, units = {}}
     for id, value in pairs(saved.units) do draft.units[id] = value end
     Label('Microchip Enemy Unit Alert', 22, 18, 12)
+    Check('Enable alerts', 420, 15, draft.enabled, function(v) draft.enabled = v end)
     Check('Map marker', 20, 55, draft.marker, function(v) draft.marker = v end)
     Check('F7 attack ping', 210, 55, draft.ping, function(v) draft.ping = v end)
     Check('Allied chat', 420, 55, draft.chat, function(v) draft.chat = v end)
