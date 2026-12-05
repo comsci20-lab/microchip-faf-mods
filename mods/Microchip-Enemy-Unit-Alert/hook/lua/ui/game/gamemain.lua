@@ -17,6 +17,22 @@ local function VisibleUnits()
     return units
 end
 
+-- Group membership can change in fog without any individual unit moving.
+local function NeedsAttackPing(group, history, now)
+    local changed = false
+    for _, member in ipairs(group.members) do
+        local last = history[member.id]
+        if not last then
+            changed = true
+        else
+            if now - last.time < alertCooldownSeconds then return false end
+            local dx, dz = member.position[1] - last.x, member.position[3] - last.z
+            if dx * dx + dz * dz > 1 then changed = true end
+        end
+    end
+    return changed
+end
+
 local function Monitor(focus)
     local reported, leaderOf = {}, {}
     local lastPing = {}
@@ -52,13 +68,13 @@ local function Monitor(focus)
                     leaderOf[member.id] = id
                 end
                 local unit, position = group.seed.unit, group.position
-                visible[id] = position
+                visible[id] = group
                 local count = table.getn(group.members)
                 local stage = count .. '/' .. group.building
                 local previous = reported[id]
                 local stageChanged = not previous or previous.stage ~= stage
                 local moved = false
-                if previous and now - math.max(previous.time, lastPing[id] or 0) >= alertCooldownSeconds then
+                if previous and now - math.max(previous.time, lastPing[id] and lastPing[id].time or 0) >= alertCooldownSeconds then
                     local dx, dz = position[1] - previous.position[1], position[3] - previous.position[3]
                     moved = dx * dx + dz * dz > 1
                 end
@@ -75,10 +91,8 @@ local function Monitor(focus)
                             warnedAboutDrawing = true
                         end
                     end
-                    if settings.ping then
-                        local ids = {}
-                        for _, member in ipairs(group.members) do table.insert(ids, member.id) end
-                        table.insert(alertQueue, {id = id, kind = 'ping', position = position, members = ids})
+                    if settings.ping and NeedsAttackPing(group, lastPing, now) then
+                        table.insert(alertQueue, {id = id, kind = 'ping'})
                     end
                     if settings.marker and not ping.MicrochipUpdateSighting(id, position, focus - 1) then
                         table.insert(alertQueue, {id = id, kind = 'marker', name = name, color = army.color})
@@ -102,21 +116,18 @@ local function Monitor(focus)
             local tick = GameTick()
             while alertQueue[1] and tick >= nextSendTick do
                 local item = table.remove(alertQueue, 1)
-                local position = visible[item.id]
+                local group = visible[item.id]
                 local owner = focus - 1
                 local sent = false
-                local cooled = true
-                for _, member in ipairs(item.members or {}) do
-                    if lastPing[member] and now - lastPing[member] < alertCooldownSeconds then cooled = false; break end
-                end
-                if cooled and reported[item.id] and item.kind == 'ping' and settings.ping and (not lastPing[item.id] or now - lastPing[item.id] >= alertCooldownSeconds) then
-                    local data = table.merged(ping.PingTypes.attack, {Owner = owner, Location = position or item.position})
+                if item.kind == 'ping' and settings.ping and group and NeedsAttackPing(group, lastPing, now) then
+                    local data = table.merged(ping.PingTypes.attack, {Owner = owner, Location = group.position})
                     SimCallback({Func = 'SpawnPing', Args = data}, false)
-                    lastPing[item.id] = now
-                    for _, member in ipairs(item.members) do lastPing[member] = now end
+                    for _, member in ipairs(group.members) do
+                        lastPing[member.id] = {time = now, x = member.position[1], z = member.position[3]}
+                    end
                     sent = true
                 elseif reported[item.id] and item.kind == 'marker' and settings.marker then
-                    position = reported[item.id].position
+                    local position = reported[item.id].position
                     if not ping.MicrochipUpdateSighting(item.id, position, owner) then
                         local data = table.merged(ping.PingTypes.marker, {
                             Owner = owner, Location = position, Name = item.name, Color = item.color,
