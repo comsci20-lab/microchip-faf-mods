@@ -1,6 +1,6 @@
 name = 'Microchip Enemy Unit Alert'
 uid = '88062ae0-2a10-48b9-b142-a953f228b167'
-version = 8
+version = 9
 author = 'Microchip'
 description = 'Choose which enemy units to report in shared team vision. Configure map markers, F7 attack pings and allied chat in UI Mods Options.'
 ui_only = true

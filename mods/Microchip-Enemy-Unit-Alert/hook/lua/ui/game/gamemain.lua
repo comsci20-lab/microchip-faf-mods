@@ -33,9 +33,16 @@ local function Monitor(focus)
                     local stage = unit:GetFractionComplete() < 1 and 'building' or 'complete'
                     local position = unit:GetPosition()
                     visible[id] = position
-                    local marked = ping.MicrochipCheckMarker(id, position, focus - 1)
-                    if reported[id] ~= stage then
-                        reported[id] = stage
+                    local marked, removing = ping.MicrochipCheckMarker(id, position, focus - 1)
+                    local previous = reported[id]
+                    local stageChanged = not previous or previous.stage ~= stage
+                    local moved = false
+                    if previous and now - math.max(previous.time, lastPing[id] or 0) >= 60 then
+                        local dx, dz = position[1] - previous.x, position[3] - previous.z
+                        moved = dx * dx + dz * dz > 1
+                    end
+                    if stageChanged or moved then
+                        reported[id] = {stage = stage, time = now, x = position[1], z = position[3]}
                         local name = Config.UnitName(unit:GetBlueprint(), unit:GetUnitId())
                         local army = GetArmiesTable().armiesTable[focus]
                         local role = LOC(unit:GetBlueprint().Description or '')
@@ -43,10 +50,10 @@ local function Monitor(focus)
                         if settings.ping then
                             table.insert(queue, {id = id, kind = 'ping', position = position})
                         end
-                        if settings.marker and not marked then
+                        if settings.marker and (not marked or removing) then
                             table.insert(queue, {id = id, kind = 'marker', name = name, color = army.color})
                         end
-                        if settings.chat then
+                        if settings.chat and stageChanged then
                             local suffix = stage == 'building' and ' under construction.' or ' spotted (complete).'
                             SessionSendChatMessage(chat.FindClients(), {
                                 from = army.nickname, to = 'allies', text = 'Enemy ' .. name .. suffix,
@@ -68,15 +75,21 @@ local function Monitor(focus)
                     SimCallback({Func = 'SpawnPing', Args = data}, false)
                     lastPing[item.id] = now
                     sent = true
-                elseif item.kind == 'marker' and settings.marker and position
-                    and not ping.MicrochipCheckMarker(item.id, position, owner) then
-                    local data = table.merged(ping.PingTypes.marker, {
-                        Owner = owner, Location = position, Name = item.name, Color = item.color,
-                    })
-                    sent = ping.MicrochipRequestMarker(item.id, data)
-                    if not sent then
+                elseif item.kind == 'marker' and settings.marker and position then
+                    local marked, removing = ping.MicrochipCheckMarker(item.id, position, owner)
+                    if removing then
                         table.insert(queue, 1, item)
                         break
+                    end
+                    if not marked then
+                        local data = table.merged(ping.PingTypes.marker, {
+                            Owner = owner, Location = position, Name = item.name, Color = item.color,
+                        })
+                        sent = ping.MicrochipRequestMarker(item.id, data)
+                        if not sent then
+                            table.insert(queue, 1, item)
+                            break
+                        end
                     end
                 end
                 if sent then nextSendTick = tick + 12 end

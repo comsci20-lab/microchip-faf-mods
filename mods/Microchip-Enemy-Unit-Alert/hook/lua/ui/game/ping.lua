@@ -33,6 +33,7 @@ end
 
 function MicrochipCheckMarker(unit, position, owner)
     local found = pending[unit]
+    local removing = false
     for markerOwner, slots in pairs(markersByOwner) do
         for id, marker in pairs(slots) do
             if marker.unit == unit then
@@ -45,10 +46,11 @@ function MicrochipCheckMarker(unit, position, owner)
                         UpdateMarker({Owner = owner, ID = id, Action = 'delete'})
                     end
                 end
+                if markerOwner == owner and marker.removing then removing = true end
             end
         end
     end
-    return found
+    return found, removing
 end
 
 function MicrochipRequestMarker(unit, data)
