@@ -14,6 +14,7 @@ function Settings()
         current = prefs.GetFromCurrentProfile(key) or {
             marker = false, ping = true, chat = true, units = {},
         }
+        current.overallPingDelay = ParseDelay(current.overallPingDelay) or 10
         current.repeatDelay = ParseDelay(current.repeatDelay) or 5
         if current.enabled == nil then current.enabled = true end
     end

@@ -32,7 +32,7 @@ function Open(parent)
     parent = parent or GetFrame(0)
     local panel = Group(parent)
     panel.Width:Set(L.ScaleNumber(640))
-    panel.Height:Set(L.ScaleNumber(594))
+    panel.Height:Set(L.ScaleNumber(619))
     local bg = Bitmap(panel)
     bg:SetSolidColor('ff14212d')
     L.FillParent(bg, panel)
@@ -67,13 +67,18 @@ function Open(parent)
     Check('F7 attack ping', 210, 55, draft.ping, function(v) draft.ping = v end)
     Check('Allied chat', 420, 55, draft.chat, function(v) draft.chat = v end)
     Label('Find unit by name, faction, role or ID', 14, 18, 96)
-    Label('Repeat delay (seconds)', 14, 332, 96)
-    local delay = Edit(panel)
-    delay.Width:Set(L.ScaleNumber(80))
-    delay.Height:Set(L.ScaleNumber(24))
-    L.AtLeftTopIn(delay, panel, 533, 89)
-    UI.SetupEditStd(delay, 'ffffffff', 'ff223849', 'ff000000', 'ff59e0cf', UI.bodyFont, 15, 9)
-    delay:SetText(tostring(saved.repeatDelay))
+    local function DelayField(caption, value, labelX, inputX, y)
+        Label(caption, 14, labelX, y + 5)
+        local field = Edit(panel)
+        field.Width:Set(L.ScaleNumber(70))
+        field.Height:Set(L.ScaleNumber(24))
+        L.AtLeftTopIn(field, panel, inputX, y)
+        UI.SetupEditStd(field, 'ffffffff', 'ff223849', 'ff000000', 'ff59e0cf', UI.bodyFont, 15, 9)
+        field:SetText(tostring(value))
+        return field
+    end
+    local delay = DelayField('Per-unit delay (sec)', saved.repeatDelay, 20, 218, 472)
+    local overall = DelayField('Overall F7 delay (sec)', saved.overallPingDelay, 332, 543, 472)
     local search = Edit(panel)
     search.Width:Set(L.ScaleNumber(600))
     search.Height:Set(L.ScaleNumber(24))
@@ -142,27 +147,34 @@ function Open(parent)
     levelFilter.OnClick = Filter
     search.OnTextChanged = Filter
     Filter()
-    Button('Clear all alerts', 10, 492, function()
+    Button('Clear all alerts', 10, 517, function()
         import('/lua/ui/game/gamemain.lua').MicrochipClearActiveAlerts()
     end)
-    Button('Deselect all units', 10, 536, function()
+    Button('Deselect all units', 10, 561, function()
         draft.units = {}
         draft.defaultBombers = false
         Render()
     end)
-    Button('Clear markers', 268, 536, function()
+    Button('Clear markers', 268, 561, function()
         import('/lua/ui/game/gamemain.lua').MicrochipClearMarkers()
     end)
-    local save = Button('Save', 268, 492, function()
+    local save = Button('Save', 268, 517, function()
         draft.repeatDelay = Config.ParseDelay(delay:GetText())
-        if draft.repeatDelay then
+        draft.overallPingDelay = Config.ParseDelay(overall:GetText())
+        if draft.repeatDelay and draft.overallPingDelay then
             Config.Save(draft)
             popup:Close()
         end
     end)
-    delay.OnTextChanged = function()
-        if Config.ParseDelay(delay:GetText()) then save:Enable() else save:Disable() end
+    local function ValidateDelays()
+        if Config.ParseDelay(delay:GetText()) and Config.ParseDelay(overall:GetText()) then
+            save:Enable()
+        else
+            save:Disable()
+        end
     end
-    Button('Cancel', 448, 492, function() popup:Close() end)
+    delay.OnTextChanged = ValidateDelays
+    overall.OnTextChanged = ValidateDelays
+    Button('Cancel', 448, 517, function() popup:Close() end)
     return popup
 end

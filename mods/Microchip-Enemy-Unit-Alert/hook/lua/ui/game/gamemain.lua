@@ -35,6 +35,7 @@ end
 local function Monitor(focus)
     local reported, leaderOf = {}, {}
     local lastPing = {}
+    local lastAttackTime
     alertQueue = {}
     local nextSendTick = 0
     local warnedAboutDrawing = false
@@ -90,7 +91,8 @@ local function Monitor(focus)
                             warnedAboutDrawing = true
                         end
                     end
-                    if settings.ping and NeedsAttackPing(group, lastPing, now, settings.repeatDelay) then
+                    if settings.ping and (not lastAttackTime or now - lastAttackTime >= settings.overallPingDelay)
+                        and NeedsAttackPing(group, lastPing, now, settings.repeatDelay) then
                         table.insert(alertQueue, {id = id, kind = 'ping'})
                     end
                     if settings.marker and not ping.MicrochipUpdateSighting(id, position, focus - 1) then
@@ -118,9 +120,18 @@ local function Monitor(focus)
                 local group = visible[item.id]
                 local owner = focus - 1
                 local sent = false
-                if item.kind == 'ping' and settings.ping and group and NeedsAttackPing(group, lastPing, now, settings.repeatDelay) then
+                if item.kind == 'ping' and settings.ping and group
+                    and (not lastAttackTime or now - lastAttackTime >= settings.overallPingDelay)
+                    and NeedsAttackPing(group, lastPing, now, settings.repeatDelay) then
                     local data = table.merged(ping.PingTypes.attack, {Owner = owner, Location = group.position})
                     SimCallback({Func = 'SpawnPing', Args = data}, false)
+                    lastAttackTime = now
+                    -- Coalesce the current burst. Markers retain their place in the queue.
+                    if settings.overallPingDelay > 0 then
+                        for index = table.getn(alertQueue), 1, -1 do
+                            if alertQueue[index].kind == 'ping' then table.remove(alertQueue, index) end
+                        end
+                    end
                     for _, member in ipairs(group.members) do
                         lastPing[member.id] = {time = now, x = member.position[1], z = member.position[3]}
                     end
