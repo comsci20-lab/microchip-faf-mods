@@ -73,8 +73,11 @@ local function Monitor(focus)
                     local data = table.merged(ping.PingTypes.marker, {
                         Owner = owner, Location = position, Name = item.name, Color = item.color,
                     })
-                    ping.MicrochipRequestMarker(item.id, data)
-                    sent = true
+                    sent = ping.MicrochipRequestMarker(item.id, data)
+                    if not sent then
+                        table.insert(queue, 1, item)
+                        break
+                    end
                 end
                 if sent then nextSendTick = tick + 12 end
             end
