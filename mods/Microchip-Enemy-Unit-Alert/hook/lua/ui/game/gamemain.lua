@@ -17,33 +17,34 @@ end
 local function Monitor(focus)
     local reported = {}
     local lastPing = {}
+    local queue = {}
+    local nextSendTick = 0
     local ping = import('/lua/ui/game/ping.lua')
     local chat = import('/lua/ui/game/chat/ChatController.lua')
     while GetFocusArmy() == focus and not IsObserver() do
         local settings = Config.Settings()
         if settings.enabled and ping.OriginalFocusArmy == focus and (settings.marker or settings.ping or settings.chat) then
             local now = GetSystemTimeSeconds()
+            local visible = {}
             for _, unit in ipairs(VisibleUnits()) do
                 if not unit:IsDead() and not IsAlly(focus, unit:GetArmy()) and unit.GetFractionComplete
                     and Config.Selected(settings, unit:GetUnitId(), unit:GetBlueprint()) then
                     local id = unit:GetEntityId()
                     local stage = unit:GetFractionComplete() < 1 and 'building' or 'complete'
                     local position = unit:GetPosition()
+                    visible[id] = position
                     local marked = ping.MicrochipCheckMarker(id, position, focus - 1)
                     if reported[id] ~= stage then
                         reported[id] = stage
                         local name = Config.UnitName(unit:GetBlueprint(), unit:GetUnitId())
                         local army = GetArmiesTable().armiesTable[focus]
-                        if settings.marker and not marked then
-                            local data = table.merged(ping.PingTypes.marker, {
-                                Owner = focus - 1, Location = position, Name = name, Color = army.color,
-                            })
-                            ping.MicrochipRequestMarker(id, data)
+                        local role = LOC(unit:GetBlueprint().Description or '')
+                        if role ~= '' and role ~= name then name = role .. ' (' .. name .. ')' end
+                        if settings.ping then
+                            table.insert(queue, {id = id, kind = 'ping', position = position})
                         end
-                        if settings.ping and (not lastPing[id] or now - lastPing[id] >= 60) then
-                            lastPing[id] = now
-                            local data = table.merged(ping.PingTypes.attack, {Owner = focus - 1, Location = position})
-                            SimCallback({Func = 'SpawnPing', Args = data}, false)
+                        if settings.marker and not marked then
+                            table.insert(queue, {id = id, kind = 'marker', name = name, color = army.color})
                         end
                         if settings.chat then
                             local suffix = stage == 'building' and ' under construction.' or ' spotted (complete).'
@@ -55,6 +56,30 @@ local function Monitor(focus)
                     end
                 end
             end
+            -- FAF shares one sim-side allowance across marker and attack pings.
+            local tick = GameTick()
+            while queue[1] and tick >= nextSendTick do
+                local item = table.remove(queue, 1)
+                local position = visible[item.id]
+                local owner = focus - 1
+                local sent = false
+                if item.kind == 'ping' and settings.ping and (not lastPing[item.id] or now - lastPing[item.id] >= 60) then
+                    local data = table.merged(ping.PingTypes.attack, {Owner = owner, Location = position or item.position})
+                    SimCallback({Func = 'SpawnPing', Args = data}, false)
+                    lastPing[item.id] = now
+                    sent = true
+                elseif item.kind == 'marker' and settings.marker and position
+                    and not ping.MicrochipCheckMarker(item.id, position, owner) then
+                    local data = table.merged(ping.PingTypes.marker, {
+                        Owner = owner, Location = position, Name = item.name, Color = item.color,
+                    })
+                    ping.MicrochipRequestMarker(item.id, data)
+                    sent = true
+                end
+                if sent then nextSendTick = tick + 12 end
+            end
+        else
+            queue = {}
         end
         WaitSeconds(0.5)
     end

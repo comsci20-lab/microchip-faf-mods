@@ -67,10 +67,10 @@ function Open(parent)
     Check('Allied chat', 420, 55, draft.chat, function(v) draft.chat = v end)
     Label('Find unit by name, faction, role or ID', 14, 18, 96)
     local search = Edit(panel)
-    UI.SetupEditStd(search, 'ffffffff', 'ff223849', 'ff000000', 'ff59e0cf', UI.bodyFont, 15, 80)
     search.Width:Set(L.ScaleNumber(600))
     search.Height:Set(L.ScaleNumber(24))
     L.AtLeftTopIn(search, panel, 20, 120)
+    UI.SetupEditStd(search, 'ffffffff', 'ff223849', 'ff000000', 'ff59e0cf', UI.bodyFont, 15, 80)
     local catalog = {}
     for _, id in ipairs(EntityCategoryGetUnitList(categories.SELECTABLE)) do
         local bp = __blueprints[id]
