@@ -1,7 +1,17 @@
 -- FAF assigns marker IDs in the sim and may reuse a deleted ID.
 local markersByOwner = {}
 local pending = {}
+local retired = {}
 local nextOrder = 0
+
+local function MoveMarker(marker, owner, id, position)
+    local dx = position[1] - marker.location[1]
+    local dz = position[3] - marker.location[3]
+    if dx * dx + dz * dz > 1 then
+        marker.location = position
+        UpdateMarker({Owner = owner, ID = id, Action = 'move', Location = position})
+    end
+end
 
 local originalDisplayPing = DisplayPing
 function DisplayPing(batch)
@@ -10,8 +20,11 @@ function DisplayPing(batch)
         if data.Action == 'flush' then
             markersByOwner = {}
             pending = {}
+            retired = {}
         elseif data.Action == 'delete' and slots then
             slots[data.ID] = nil
+        elseif data.Action == 'move' and slots and slots[data.ID] then
+            slots[data.ID].location = data.Location
         elseif data.Marker and data.ID and not data.Action then
             slots = slots or {}
             markersByOwner[data.Owner] = slots
@@ -20,37 +33,52 @@ function DisplayPing(batch)
                 nextOrder = nextOrder + 1
                 slots[data.ID] = {
                     order = nextOrder, unit = data.MicrochipAlertUnit,
-                    origin = data.MicrochipAlertOrigin or data.Location,
+                    location = data.Location,
                 }
             end
             if data.MicrochipAlertUnit and data.Owner == GetFocusArmy() - 1 then
+                local latest = pending[data.MicrochipAlertUnit]
                 pending[data.MicrochipAlertUnit] = nil
+                if retired[data.MicrochipAlertUnit] then
+                    slots[data.ID].removing = true
+                    UpdateMarker({Owner = data.Owner, ID = data.ID, Action = 'delete'})
+                    retired[data.MicrochipAlertUnit] = nil
+                elseif latest then MoveMarker(slots[data.ID], data.Owner, data.ID, latest) end
             end
         end
     end
     return originalDisplayPing(batch)
 end
 
-function MicrochipCheckMarker(unit, position, owner)
-    local found = pending[unit]
-    local removing = false
+function MicrochipRetireSighting(unit, owner)
+    if pending[unit] then retired[unit] = true end
+    for id, marker in pairs(markersByOwner[owner] or {}) do
+        if marker.unit == unit and not marker.removing then
+            marker.removing = true
+            UpdateMarker({Owner = owner, ID = id, Action = 'delete'})
+        end
+    end
+end
+
+function MicrochipUpdateSighting(unit, position, owner)
+    retired[unit] = nil
+    if pending[unit] then
+        pending[unit] = position
+        return true
+    end
+    local found = false
     for markerOwner, slots in pairs(markersByOwner) do
         for id, marker in pairs(slots) do
-            if marker.unit == unit then
+            if marker.unit == unit and not marker.removing then
                 found = true
-                if markerOwner == owner and not marker.removing then
-                    local dx = position[1] - marker.origin[1]
-                    local dz = position[3] - marker.origin[3]
-                    if dx * dx + dz * dz > 1 then
-                        marker.removing = true
-                        UpdateMarker({Owner = owner, ID = id, Action = 'delete'})
-                    end
+                if markerOwner == owner then
+                    MoveMarker(marker, owner, id, position)
+                    return true
                 end
-                if markerOwner == owner and marker.removing then removing = true end
             end
         end
     end
-    return found, removing
+    return found
 end
 
 function MicrochipRequestMarker(unit, data)
@@ -65,9 +93,8 @@ function MicrochipRequestMarker(unit, data)
         UpdateMarker({Owner = data.Owner, ID = oldestID, Action = 'delete'})
         return false
     end
-    pending[unit] = true
+    pending[unit] = data.Location
     data.MicrochipAlertUnit = unit
-    data.MicrochipAlertOrigin = {data.Location[1], data.Location[2], data.Location[3]}
     SimCallback({Func = 'SpawnPing', Args = data}, false)
     return true
 end
