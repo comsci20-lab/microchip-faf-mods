@@ -2,11 +2,19 @@ local prefs = import('/lua/user/prefs.lua')
 local key = 'microchip_enemy_unit_alert'
 local current
 
+function ParseDelay(value)
+    local seconds = tonumber(value)
+    if seconds and seconds >= 0 and seconds <= 999999999 and seconds == math.floor(seconds) then
+        return seconds
+    end
+end
+
 function Settings()
     if not current then
         current = prefs.GetFromCurrentProfile(key) or {
             marker = false, ping = true, chat = true, units = {},
         }
+        current.repeatDelay = ParseDelay(current.repeatDelay) or 5
         if current.enabled == nil then current.enabled = true end
     end
     return current

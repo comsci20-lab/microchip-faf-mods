@@ -67,6 +67,13 @@ function Open(parent)
     Check('F7 attack ping', 210, 55, draft.ping, function(v) draft.ping = v end)
     Check('Allied chat', 420, 55, draft.chat, function(v) draft.chat = v end)
     Label('Find unit by name, faction, role or ID', 14, 18, 96)
+    Label('Repeat delay (seconds)', 14, 332, 96)
+    local delay = Edit(panel)
+    delay.Width:Set(L.ScaleNumber(80))
+    delay.Height:Set(L.ScaleNumber(24))
+    L.AtLeftTopIn(delay, panel, 533, 89)
+    UI.SetupEditStd(delay, 'ffffffff', 'ff223849', 'ff000000', 'ff59e0cf', UI.bodyFont, 15, 9)
+    delay:SetText(tostring(saved.repeatDelay))
     local search = Edit(panel)
     search.Width:Set(L.ScaleNumber(600))
     search.Height:Set(L.ScaleNumber(24))
@@ -143,7 +150,19 @@ function Open(parent)
         draft.defaultBombers = false
         Render()
     end)
-    Button('Save', 268, 492, function() Config.Save(draft); popup:Close() end)
+    Button('Clear markers', 268, 536, function()
+        import('/lua/ui/game/gamemain.lua').MicrochipClearMarkers()
+    end)
+    local save = Button('Save', 268, 492, function()
+        draft.repeatDelay = Config.ParseDelay(delay:GetText())
+        if draft.repeatDelay then
+            Config.Save(draft)
+            popup:Close()
+        end
+    end)
+    delay.OnTextChanged = function()
+        if Config.ParseDelay(delay:GetText()) then save:Enable() else save:Disable() end
+    end
     Button('Cancel', 448, 492, function() popup:Close() end)
     return popup
 end

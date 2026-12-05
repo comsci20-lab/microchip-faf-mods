@@ -1,6 +1,5 @@
 local Config = import('/mods/Microchip-Enemy-Unit-Alert/modules/settings.lua')
 local Groups = import('/mods/Microchip-Enemy-Unit-Alert/modules/groups.lua')
-local alertCooldownSeconds = 5
 local worker
 local alertQueue = {}
 
@@ -18,14 +17,14 @@ local function VisibleUnits()
 end
 
 -- Group membership can change in fog without any individual unit moving.
-local function NeedsAttackPing(group, history, now)
+local function NeedsAttackPing(group, history, now, delay)
     local changed = false
     for _, member in ipairs(group.members) do
         local last = history[member.id]
         if not last then
             changed = true
         else
-            if now - last.time < alertCooldownSeconds then return false end
+            if now - last.time < delay then return false end
             local dx, dz = member.position[1] - last.x, member.position[3] - last.z
             if dx * dx + dz * dz > 1 then changed = true end
         end
@@ -74,7 +73,7 @@ local function Monitor(focus)
                 local previous = reported[id]
                 local stageChanged = not previous or previous.stage ~= stage
                 local moved = false
-                if previous and now - math.max(previous.time, lastPing[id] and lastPing[id].time or 0) >= alertCooldownSeconds then
+                if previous and now - math.max(previous.time, lastPing[id] and lastPing[id].time or 0) >= settings.repeatDelay then
                     local dx, dz = position[1] - previous.position[1], position[3] - previous.position[3]
                     moved = dx * dx + dz * dz > 1
                 end
@@ -91,7 +90,7 @@ local function Monitor(focus)
                             warnedAboutDrawing = true
                         end
                     end
-                    if settings.ping and NeedsAttackPing(group, lastPing, now) then
+                    if settings.ping and NeedsAttackPing(group, lastPing, now, settings.repeatDelay) then
                         table.insert(alertQueue, {id = id, kind = 'ping'})
                     end
                     if settings.marker and not ping.MicrochipUpdateSighting(id, position, focus - 1) then
@@ -119,7 +118,7 @@ local function Monitor(focus)
                 local group = visible[item.id]
                 local owner = focus - 1
                 local sent = false
-                if item.kind == 'ping' and settings.ping and group and NeedsAttackPing(group, lastPing, now) then
+                if item.kind == 'ping' and settings.ping and group and NeedsAttackPing(group, lastPing, now, settings.repeatDelay) then
                     local data = table.merged(ping.PingTypes.attack, {Owner = owner, Location = group.position})
                     SimCallback({Func = 'SpawnPing', Args = data}, false)
                     for _, member in ipairs(group.members) do
@@ -148,13 +147,20 @@ local function Monitor(focus)
     end
 end
 
-function MicrochipClearActiveAlerts()
-    alertQueue = {}
+function MicrochipClearMarkers()
+    for i = table.getn(alertQueue), 1, -1 do
+        if alertQueue[i].kind == 'marker' then table.remove(alertQueue, i) end
+    end
     local focus = GetFocusArmy()
     local ping = import('/lua/ui/game/ping.lua')
     if focus > 0 and not SessionIsReplay() and not IsObserver() and focus == ping.OriginalFocusArmy then
         ping.MicrochipClearAlertMarkers(focus - 1)
     end
+end
+
+function MicrochipClearActiveAlerts()
+    alertQueue = {}
+    MicrochipClearMarkers()
 end
 
 local PreviousCreateUI = CreateUI
