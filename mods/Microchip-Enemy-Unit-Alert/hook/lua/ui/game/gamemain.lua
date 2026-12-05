@@ -1,3 +1,4 @@
+local Config = import('/mods/Microchip-Enemy-Unit-Alert/modules/settings.lua')
 local worker
 
 local function VisibleUnits()
@@ -42,11 +43,12 @@ local function Monitor(focus)
     local ping = import('/lua/ui/game/ping.lua')
     local chat = import('/lua/ui/game/chat/ChatController.lua')
     while GetFocusArmy() == focus and not IsObserver() do
-        if ping.OriginalFocusArmy == focus then
+        local settings = Config.Settings()
+        if ping.OriginalFocusArmy == focus and (settings.marker or settings.ping or settings.chat) then
             local ranges
             for _, unit in ipairs(VisibleUnits()) do
-                if not unit:IsDead() and not IsAlly(focus, unit:GetArmy()) and unit:IsInCategory('STRATEGICBOMBER')
-                    and unit:IsInCategory('TECH3') and unit.GetFractionComplete then
+                if not unit:IsDead() and not IsAlly(focus, unit:GetArmy()) and unit.GetFractionComplete
+                    and Config.Selected(settings, unit:GetUnitId(), unit:GetBlueprint()) then
                     local id = unit:GetEntityId()
                     local stage = unit:GetFractionComplete() < 1 and 'building' or 'complete'
                     if reported[id] ~= stage then
@@ -54,14 +56,25 @@ local function Monitor(focus)
                         local position = unit:GetPosition()
                         if InScoutRange(position, ranges) then
                             reported[id] = stage
-                            local message = stage == 'building' and 'Scout: enemy strategic bomber under construction.'
-                                or 'Scout: completed enemy strategic bomber spotted.'
-                            local data = table.merged(ping.PingTypes.attack, {Owner = focus - 1, Location = position})
-                            SimCallback({Func = 'SpawnPing', Args = data}, false)
-                            SessionSendChatMessage(chat.FindClients(), {
-                                from = GetArmiesTable().armiesTable[focus].nickname,
-                                to = 'allies', text = message, Chat = true, Identifier = 'Chat',
-                            })
+                            local name = Config.UnitName(unit:GetBlueprint(), unit:GetUnitId())
+                            local army = GetArmiesTable().armiesTable[focus]
+                            if settings.marker then
+                                local data = table.merged(ping.PingTypes.marker, {
+                                    Owner = focus - 1, Location = position, Name = name, Color = army.color,
+                                })
+                                SimCallback({Func = 'SpawnPing', Args = data}, false)
+                            end
+                            if settings.ping then
+                                local data = table.merged(ping.PingTypes.attack, {Owner = focus - 1, Location = position})
+                                SimCallback({Func = 'SpawnPing', Args = data}, false)
+                            end
+                            if settings.chat then
+                                local suffix = stage == 'building' and ' under construction.' or ' spotted (complete).'
+                                SessionSendChatMessage(chat.FindClients(), {
+                                    from = army.nickname, to = 'allies', text = 'Scout: enemy ' .. name .. suffix,
+                                    Chat = true, Identifier = 'Chat',
+                                })
+                            end
                         end
                     end
                 end

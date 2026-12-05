@@ -1,0 +1,33 @@
+local prefs = import('/lua/user/prefs.lua')
+local key = 'microchip_enemy_unit_alert'
+local current
+
+function Settings()
+    if not current then
+        current = prefs.GetFromCurrentProfile(key) or {
+            marker = false, ping = true, chat = true, units = {},
+        }
+    end
+    return current
+end
+
+function Save(settings)
+    prefs.SetToCurrentProfile(key, settings)
+    current = settings
+end
+
+function Selected(settings, id, bp)
+    if settings.units[id] ~= nil then return settings.units[id] end
+    local strat, t3 = false, false
+    for _, cat in ipairs(bp.Categories or {}) do
+        if cat == 'STRATEGICBOMBER' then strat = true end
+        if cat == 'TECH3' then t3 = true end
+    end
+    return strat and t3
+end
+
+function UnitName(bp, id)
+    local name = (bp.General or {}).UnitName
+    if not name or name == '' then name = bp.Description end
+    return name and LOC(name) or id
+end
