@@ -5,8 +5,12 @@ function Build(units)
     table.sort(units, function(a, b) return a.id < b.id end)
     local groups, byType = {}, {}
     for _, item in ipairs(units) do
-        local candidates = byType[item.blueprint] or {}
-        byType[item.blueprint] = candidates
+        -- Structures get an individual sighting at their own coordinates.
+        local candidates = {}
+        if not item.structure then
+            candidates = byType[item.blueprint] or {}
+            byType[item.blueprint] = candidates
+        end
         local group
         for _, candidate in ipairs(candidates) do
             local dx = item.position[1] - candidate.seed.position[1]

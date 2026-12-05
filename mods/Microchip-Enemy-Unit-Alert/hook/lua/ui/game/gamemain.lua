@@ -23,6 +23,8 @@ local function NeedsAttackPing(group, history, now, delay)
         local last = history[member.id]
         if not last then
             changed = true
+        elseif member.structure then
+            return false
         else
             if now - last.time < delay then return false end
             local dx, dz = member.position[1] - last.x, member.position[3] - last.z
@@ -51,7 +53,7 @@ local function Monitor(focus)
                 if not unit:IsDead() and not IsAlly(focus, unit:GetArmy()) and unit.GetFractionComplete
                     and Config.Selected(settings, unit:GetUnitId(), unit:GetBlueprint()) then
                     table.insert(candidates, {unit = unit, id = unit:GetEntityId(), blueprint = unit:GetUnitId(),
-                        position = unit:GetPosition(), building = unit:GetFractionComplete() < 1})
+                        structure = unit:IsInCategory('STRUCTURE'), position = unit:GetPosition(), building = unit:GetFractionComplete() < 1})
                 end
             end
             local groups = Groups.Build(candidates)
