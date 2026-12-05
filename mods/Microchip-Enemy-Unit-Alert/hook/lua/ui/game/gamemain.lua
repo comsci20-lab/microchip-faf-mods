@@ -46,7 +46,8 @@ local function Monitor(focus)
     local chat = import('/lua/ui/game/chat/ChatController.lua')
     while GetFocusArmy() == focus and not IsObserver() do
         local settings = Config.Settings()
-        if settings.enabled and ping.OriginalFocusArmy == focus and (settings.marker or settings.ping or settings.chat) then
+        local hasRules = settings.defaultBombers ~= false or next(settings.units) ~= nil
+        if hasRules and settings.enabled and ping.OriginalFocusArmy == focus and (settings.marker or settings.ping or settings.chat) then
             local now = GetSystemTimeSeconds()
             local visible, candidates = {}, {}
             for _, unit in ipairs(VisibleUnits()) do

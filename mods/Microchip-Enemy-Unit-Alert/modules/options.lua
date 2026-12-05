@@ -150,7 +150,7 @@ function Open(parent)
     Button('Clear all alerts', 10, 517, function()
         import('/lua/ui/game/gamemain.lua').MicrochipClearActiveAlerts()
     end)
-    Button('Deselect all units', 10, 561, function()
+    Button('Clear all alert rules', 10, 561, function()
         draft.units = {}
         draft.defaultBombers = false
         Render()
