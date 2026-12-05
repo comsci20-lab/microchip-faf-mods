@@ -78,7 +78,7 @@ local function Monitor(focus)
                     if settings.chat and stageChanged then
                         local suffix = group.building == count and ' under construction.' or ' spotted.'
                         SessionSendChatMessage(chat.FindClients(), {
-                            from = army.nickname, to = 'allies', text = 'Enemy ' .. name .. suffix,
+                            from = army.nickname, to = 'allies', text = 'Enemy ' .. (role ~= '' and role or name) .. suffix,
                             Chat = true, Identifier = 'Chat',
                         })
                     end
