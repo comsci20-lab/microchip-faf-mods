@@ -140,6 +140,10 @@ local function Monitor(focus)
                 end
                 if sent then nextSendTick = tick + 12 end
             end
+            if settings.marker and not alertQueue[1] and tick >= nextSendTick
+                and ping.MicrochipRetryMarker(focus - 1, tick) then
+                nextSendTick = tick + 12
+            end
         else
             alertQueue = {}
         end

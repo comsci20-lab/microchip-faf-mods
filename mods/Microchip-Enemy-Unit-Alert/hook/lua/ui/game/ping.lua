@@ -42,13 +42,23 @@ function DisplayPing(batch)
                 local stale = (data.MicrochipAlertGeneration or 0) < alertGeneration
                 local latest = pending[unit]
                 if not stale then pending[unit] = nil end
-                if stale or retired[unit] then
+                -- A delayed original and its retry can both be accepted.
+                local duplicate = false
+                if not stale and not data.Renew then
+                    for otherID, other in pairs(slots) do
+                        if otherID ~= data.ID and other.unit == unit and not other.removing then
+                            duplicate = true
+                            break
+                        end
+                    end
+                end
+                if stale or retired[unit] or duplicate then
                     if not slots[data.ID].removing then
                         slots[data.ID].removing = true
                         UpdateMarker({Owner = data.Owner, ID = data.ID, Action = 'delete'})
                     end
                     if not stale then retired[unit] = nil end
-                elseif latest then MoveMarker(slots[data.ID], data.Owner, data.ID, latest) end
+                elseif latest then MoveMarker(slots[data.ID], data.Owner, data.ID, latest.position) end
             end
         end
     end
@@ -79,7 +89,7 @@ end
 function MicrochipUpdateSighting(unit, position, owner)
     retired[unit] = nil
     if pending[unit] then
-        pending[unit] = position
+        pending[unit].position = position
         return true
     end
     local found = false
@@ -109,9 +119,25 @@ function MicrochipRequestMarker(unit, data)
         UpdateMarker({Owner = data.Owner, ID = oldestID, Action = 'delete'})
         return false
     end
-    pending[unit] = data.Location
+    pending[unit] = {position = data.Location, data = data, tick = GameTick()}
     data.MicrochipAlertUnit = unit
     data.MicrochipAlertGeneration = alertGeneration
     SimCallback({Func = 'SpawnPing', Args = data}, false)
     return true
+end
+
+-- A rate-limited SpawnPing receives no acknowledgement from the simulation.
+function MicrochipRetryMarker(owner, tick)
+    local oldest, request
+    for unit, item in pairs(pending) do
+        if not retired[unit] and item.data.Owner == owner and tick - item.tick >= 50
+            and (not request or item.tick < request.tick) then
+            oldest, request = unit, item
+        end
+    end
+    if request then
+        local data = table.merged(request.data, {Location = request.position})
+        return MicrochipRequestMarker(oldest, data)
+    end
+    return false
 end
