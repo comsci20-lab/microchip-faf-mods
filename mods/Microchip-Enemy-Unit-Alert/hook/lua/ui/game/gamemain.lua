@@ -35,6 +35,7 @@ end
 local function Monitor(focus)
     local reported, leaderOf = {}, {}
     local lastPing = {}
+    local circledMembers = {}
     local lastAttackTime
     alertQueue = {}
     local nextSendTick = 0
@@ -78,22 +79,30 @@ local function Monitor(focus)
                     local dx, dz = position[1] - previous.position[1], position[3] - previous.position[3]
                     moved = dx * dx + dz * dz > 1
                 end
+                if count > 1 and (settings.marker or settings.ping) then
+                    local firstSighting = true
+                    for _, member in ipairs(group.members) do
+                        if circledMembers[member.id] then firstSighting = false end
+                        circledMembers[member.id] = true
+                    end
+                    if firstSighting then
+                        local color = GetArmiesTable().armiesTable[focus].color
+                        local ok, reason = pcall(Groups.Draw, group, color)
+                        if not ok and not warnedAboutDrawing then
+                            WARN('Microchip Enemy Unit Alert: circle drawing failed: ' .. tostring(reason))
+                            warnedAboutDrawing = true
+                        end
+                    end
+                end
                 if stageChanged or moved then
                     reported[id] = {stage = stage, time = now, position = position}
                     local name = Config.UnitName(unit:GetBlueprint(), unit:GetUnitId())
                     local army = GetArmiesTable().armiesTable[focus]
                     local role = LOC(unit:GetBlueprint().Description or '')
                     if role ~= '' and role ~= name then name = role .. ' (' .. name .. ')' end
-                    if count > 1 and (settings.marker or settings.ping) then
-                        local ok, reason = pcall(Groups.Draw, group, army.color)
-                        if not ok and not warnedAboutDrawing then
-                            WARN('Microchip Enemy Unit Alert: circle drawing failed: ' .. tostring(reason))
-                            warnedAboutDrawing = true
-                        end
-                    end
                     if settings.ping and (not lastAttackTime or now - lastAttackTime >= settings.overallPingDelay)
                         and NeedsAttackPing(group, lastPing, now, settings.repeatDelay) then
-                        table.insert(alertQueue, {id = id, kind = 'ping'})
+                        table.insert(alertQueue, {id = id, kind = 'ping', strategic = unit:IsInCategory('STRATEGICBOMBER')})
                     end
                     if settings.marker and not ping.MicrochipUpdateSighting(id, position, focus - 1) then
                         table.insert(alertQueue, {id = id, kind = 'marker', name = name, color = army.color})
@@ -116,7 +125,16 @@ local function Monitor(focus)
             -- FAF shares one sim-side allowance across marker and attack pings.
             local tick = GameTick()
             while alertQueue[1] and tick >= nextSendTick do
-                local item = table.remove(alertQueue, 1)
+                local nextIndex = 1
+                if alertQueue[1].kind == 'ping' and not alertQueue[1].strategic then
+                    for index, candidate in ipairs(alertQueue) do
+                        if candidate.strategic and visible[candidate.id] then
+                            nextIndex = index
+                            break
+                        end
+                    end
+                end
+                local item = table.remove(alertQueue, nextIndex)
                 local group = visible[item.id]
                 local owner = focus - 1
                 local sent = false
