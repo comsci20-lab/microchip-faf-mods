@@ -1,4 +1,5 @@
 local Config = import('/mods/Microchip-Enemy-Unit-Alert/modules/settings.lua')
+local alertCooldownSeconds = 5
 local worker
 
 local function VisibleUnits()
@@ -37,7 +38,7 @@ local function Monitor(focus)
                     local previous = reported[id]
                     local stageChanged = not previous or previous.stage ~= stage
                     local moved = false
-                    if previous and now - math.max(previous.time, lastPing[id] or 0) >= 60 then
+                    if previous and now - math.max(previous.time, lastPing[id] or 0) >= alertCooldownSeconds then
                         local dx, dz = position[1] - previous.x, position[3] - previous.z
                         moved = dx * dx + dz * dz > 1
                     end
@@ -70,7 +71,7 @@ local function Monitor(focus)
                 local position = visible[item.id]
                 local owner = focus - 1
                 local sent = false
-                if item.kind == 'ping' and settings.ping and (not lastPing[item.id] or now - lastPing[item.id] >= 60) then
+                if item.kind == 'ping' and settings.ping and (not lastPing[item.id] or now - lastPing[item.id] >= alertCooldownSeconds) then
                     local data = table.merged(ping.PingTypes.attack, {Owner = owner, Location = position or item.position})
                     SimCallback({Func = 'SpawnPing', Args = data}, false)
                     lastPing[item.id] = now
