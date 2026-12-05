@@ -16,28 +16,32 @@ end
 
 local function Monitor(focus)
     local reported = {}
+    local lastPing = {}
     local ping = import('/lua/ui/game/ping.lua')
     local chat = import('/lua/ui/game/chat/ChatController.lua')
     while GetFocusArmy() == focus and not IsObserver() do
         local settings = Config.Settings()
         if settings.enabled and ping.OriginalFocusArmy == focus and (settings.marker or settings.ping or settings.chat) then
+            local now = GetSystemTimeSeconds()
             for _, unit in ipairs(VisibleUnits()) do
                 if not unit:IsDead() and not IsAlly(focus, unit:GetArmy()) and unit.GetFractionComplete
                     and Config.Selected(settings, unit:GetUnitId(), unit:GetBlueprint()) then
                     local id = unit:GetEntityId()
                     local stage = unit:GetFractionComplete() < 1 and 'building' or 'complete'
+                    local position = unit:GetPosition()
+                    local marked = ping.MicrochipCheckMarker(id, position, focus - 1)
                     if reported[id] ~= stage then
-                        local position = unit:GetPosition()
                         reported[id] = stage
                         local name = Config.UnitName(unit:GetBlueprint(), unit:GetUnitId())
                         local army = GetArmiesTable().armiesTable[focus]
-                        if settings.marker then
+                        if settings.marker and not marked then
                             local data = table.merged(ping.PingTypes.marker, {
                                 Owner = focus - 1, Location = position, Name = name, Color = army.color,
                             })
-                            SimCallback({Func = 'SpawnPing', Args = data}, false)
+                            ping.MicrochipRequestMarker(id, data)
                         end
-                        if settings.ping then
+                        if settings.ping and (not lastPing[id] or now - lastPing[id] >= 60) then
+                            lastPing[id] = now
                             local data = table.merged(ping.PingTypes.attack, {Owner = focus - 1, Location = position})
                             SimCallback({Func = 'SpawnPing', Args = data}, false)
                         end
