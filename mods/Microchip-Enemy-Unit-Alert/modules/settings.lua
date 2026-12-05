@@ -19,6 +19,7 @@ end
 
 function Selected(settings, id, bp)
     if settings.units[id] ~= nil then return settings.units[id] end
+    if settings.defaultBombers == false then return false end
     local strat, t3 = false, false
     for _, cat in ipairs(bp.Categories or {}) do
         if cat == 'STRATEGICBOMBER' then strat = true end

@@ -3,6 +3,7 @@ local markersByOwner = {}
 local pending = {}
 local retired = {}
 local nextOrder = 0
+local alertGeneration = 0
 
 local function MoveMarker(marker, owner, id, position)
     local dx = position[1] - marker.location[1]
@@ -37,17 +38,32 @@ function DisplayPing(batch)
                 }
             end
             if data.MicrochipAlertUnit and data.Owner == GetFocusArmy() - 1 then
-                local latest = pending[data.MicrochipAlertUnit]
-                pending[data.MicrochipAlertUnit] = nil
-                if retired[data.MicrochipAlertUnit] then
-                    slots[data.ID].removing = true
-                    UpdateMarker({Owner = data.Owner, ID = data.ID, Action = 'delete'})
-                    retired[data.MicrochipAlertUnit] = nil
+                local unit = data.MicrochipAlertUnit
+                local stale = (data.MicrochipAlertGeneration or 0) < alertGeneration
+                local latest = pending[unit]
+                if not stale then pending[unit] = nil end
+                if stale or retired[unit] then
+                    if not slots[data.ID].removing then
+                        slots[data.ID].removing = true
+                        UpdateMarker({Owner = data.Owner, ID = data.ID, Action = 'delete'})
+                    end
+                    if not stale then retired[unit] = nil end
                 elseif latest then MoveMarker(slots[data.ID], data.Owner, data.ID, latest) end
             end
         end
     end
     return originalDisplayPing(batch)
+end
+
+function MicrochipClearAlertMarkers(owner)
+    alertGeneration = alertGeneration + 1
+    pending, retired = {}, {}
+    for id, marker in pairs(markersByOwner[owner] or {}) do
+        if marker.unit and not marker.removing then
+            marker.removing = true
+            UpdateMarker({Owner = owner, ID = id, Action = 'delete'})
+        end
+    end
 end
 
 function MicrochipRetireSighting(unit, owner)
@@ -95,6 +111,7 @@ function MicrochipRequestMarker(unit, data)
     end
     pending[unit] = data.Location
     data.MicrochipAlertUnit = unit
+    data.MicrochipAlertGeneration = alertGeneration
     SimCallback({Func = 'SpawnPing', Args = data}, false)
     return true
 end

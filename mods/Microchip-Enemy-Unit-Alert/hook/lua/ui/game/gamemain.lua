@@ -2,6 +2,7 @@ local Config = import('/mods/Microchip-Enemy-Unit-Alert/modules/settings.lua')
 local Groups = import('/mods/Microchip-Enemy-Unit-Alert/modules/groups.lua')
 local alertCooldownSeconds = 5
 local worker
+local alertQueue = {}
 
 local function VisibleUnits()
     if MicrochipGetVisibleEnemies then return MicrochipGetVisibleEnemies() or {} end
@@ -19,7 +20,7 @@ end
 local function Monitor(focus)
     local reported, leaderOf = {}, {}
     local lastPing = {}
-    local queue = {}
+    alertQueue = {}
     local nextSendTick = 0
     local ping = import('/lua/ui/game/ping.lua')
     local chat = import('/lua/ui/game/chat/ChatController.lua')
@@ -70,10 +71,10 @@ local function Monitor(focus)
                     if settings.ping then
                         local ids = {}
                         for _, member in ipairs(group.members) do table.insert(ids, member.id) end
-                        table.insert(queue, {id = id, kind = 'ping', position = position, members = ids})
+                        table.insert(alertQueue, {id = id, kind = 'ping', position = position, members = ids})
                     end
                     if settings.marker and not ping.MicrochipUpdateSighting(id, position, focus - 1) then
-                        table.insert(queue, {id = id, kind = 'marker', name = name, color = army.color})
+                        table.insert(alertQueue, {id = id, kind = 'marker', name = name, color = army.color})
                     end
                     if settings.chat and stageChanged then
                         local suffix = group.building == count and ' under construction.' or ' spotted.'
@@ -92,8 +93,8 @@ local function Monitor(focus)
             end
             -- FAF shares one sim-side allowance across marker and attack pings.
             local tick = GameTick()
-            while queue[1] and tick >= nextSendTick do
-                local item = table.remove(queue, 1)
+            while alertQueue[1] and tick >= nextSendTick do
+                local item = table.remove(alertQueue, 1)
                 local position = visible[item.id]
                 local owner = focus - 1
                 local sent = false
@@ -115,7 +116,7 @@ local function Monitor(focus)
                         })
                         sent = ping.MicrochipRequestMarker(item.id, data)
                         if not sent then
-                            table.insert(queue, 1, item)
+                            table.insert(alertQueue, 1, item)
                             break
                         end
                     end
@@ -123,9 +124,18 @@ local function Monitor(focus)
                 if sent then nextSendTick = tick + 12 end
             end
         else
-            queue = {}
+            alertQueue = {}
         end
         WaitSeconds(0.5)
+    end
+end
+
+function MicrochipClearActiveAlerts()
+    alertQueue = {}
+    local focus = GetFocusArmy()
+    local ping = import('/lua/ui/game/ping.lua')
+    if focus > 0 and not SessionIsReplay() and not IsObserver() and focus == ping.OriginalFocusArmy then
+        ping.MicrochipClearAlertMarkers(focus - 1)
     end
 end
 

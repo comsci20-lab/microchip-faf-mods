@@ -32,7 +32,7 @@ function Open(parent)
     parent = parent or GetFrame(0)
     local panel = Group(parent)
     panel.Width:Set(L.ScaleNumber(640))
-    panel.Height:Set(L.ScaleNumber(552))
+    panel.Height:Set(L.ScaleNumber(594))
     local bg = Bitmap(panel)
     bg:SetSolidColor('ff14212d')
     L.FillParent(bg, panel)
@@ -59,7 +59,7 @@ function Open(parent)
     end
 
     local saved = Config.Settings()
-    local draft = {enabled = saved.enabled, marker = saved.marker, ping = saved.ping, chat = saved.chat, units = {}}
+    local draft = {defaultBombers = saved.defaultBombers, enabled = saved.enabled, marker = saved.marker, ping = saved.ping, chat = saved.chat, units = {}}
     for id, value in pairs(saved.units) do draft.units[id] = value end
     Label('Microchip Enemy Unit Alert', 22, 18, 12)
     Check('Enable alerts', 420, 15, draft.enabled, function(v) draft.enabled = v end)
@@ -135,6 +135,14 @@ function Open(parent)
     levelFilter.OnClick = Filter
     search.OnTextChanged = Filter
     Filter()
+    Button('Clear all alerts', 10, 492, function()
+        import('/lua/ui/game/gamemain.lua').MicrochipClearActiveAlerts()
+    end)
+    Button('Deselect all units', 10, 536, function()
+        draft.units = {}
+        draft.defaultBombers = false
+        Render()
+    end)
     Button('Save', 268, 492, function() Config.Save(draft); popup:Close() end)
     Button('Cancel', 448, 492, function() popup:Close() end)
     return popup
