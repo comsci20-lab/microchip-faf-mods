@@ -1,9 +1,9 @@
 name = 'Microchip APM Tracker'
-uid = '42aa1de5-2948-490c-b404-25297f99bae4'
-version = 1
-description = 'Adds rolling unit-order APM for every human player to the classic scoreboard. Enable in an unranked lobby.'
+uid = '6886230a-18a9-4299-84ec-06f15744b4ec'
+version = 2
+description = 'Adds rolling unit-order APM for you and other tracker users to the classic scoreboard.'
 author = 'Microchip'
-ui_only = false
+ui_only = true
 exclusive = false
 selectable = true
 enabled = true

@@ -8,7 +8,7 @@ function SetMicrochipAPM(values)
     apmValues = values
     for army, label in pairs(labels) do
         if not IsDestroyed(label) then
-            label:SetText(tostring(values[army] or 0) .. ' APM')
+            label:SetText(tostring(values[army] or '--') .. ' APM')
         end
     end
 end
