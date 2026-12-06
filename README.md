@@ -14,7 +14,7 @@ Standalone mods for Forged Alliance Forever, by Microchip.
 | F11 Connectivity | `Microchip-F11-Lag-Connectivity-Screen` | Sorted by total wait; optional "who is lagging?" chat bot (UI Mod Tools); wait metrics require the updated engine |
 | Icon Mod | `Microchip-Icon-Mod` | Live icon scaling requires the updated engine and UI Mod Tools |
 | Offline Chat | `Microchip-Offline-Chat` | Compatible engine plus separately installed translator and language packs |
-| Enemy Unit Alert | `Microchip-Enemy-Unit-Alert` | Toggle alerts for selected enemies in shared team vision and choose map markers, F7 pings or allied chat in UI Mods Options. Automatic sightings require the visible-enemy engine helper. |
+| Enemy Unit Alert | `Microchip-Enemy-Unit-Alert` | Toggle alerts for selected enemies in shared team vision and choose map markers, F7 pings or allied chat in UI Mods Options. Unranked games only. Enable this simulation mod in the lobby. |
 | Team Colour Bands | `Microchip-Team-Colour-Bands` | Display-only team colours |
 
 ## Install or update
@@ -22,7 +22,7 @@ Standalone mods for Forged Alliance Forever, by Microchip.
 1. Close the game and download the ZIP for the mod you want from Releases.
 2. Extract into `Documents/My Games/Gas Powered Games/Supreme Commander Forged Alliance/mods`.
 3. Preserve the installation folder name exactly. Do not append a version or leave an extra wrapper folder.
-4. Replace the previous copy when updating, avoiding duplicate mod UIDs. Enable UI mods in FAF's UI Mod Manager. For Eco Sharing, the host selects the simulation mod in the unranked game lobby.
+4. Replace the previous copy when updating, avoiding duplicate mod UIDs. Enable UI mods in FAF's UI Mod Manager. For Eco Sharing and Enemy Unit Alert, the host selects the simulation mod in the unranked game lobby.
 
 Each release includes its requirements, installation notes and SHA-256 checksum.
 Game executables and offline translation models are not bundled.

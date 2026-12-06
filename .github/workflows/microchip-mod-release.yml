@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
     paths: ['.github/workflows/microchip-mod-release.yml', 'tools/mod-release/**', 'mods/**']
-    tags: ['chat-mention-v*', 'client-test-v*', 'eco-sharing-v*', 'logo-stamps-v*', 'connectivity-v*', 'icon-mod-v*', 'offline-chat-v*', 'team-colours-v*']
+    tags: ['chat-mention-v*', 'client-test-v*', 'eco-sharing-v*', 'enemy-unit-alert-v*', 'logo-stamps-v*', 'connectivity-v*', 'icon-mod-v*', 'offline-chat-v*', 'team-colours-v*']
 permissions:
   contents: read
 concurrency:

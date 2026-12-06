@@ -10,6 +10,7 @@ import zipfile
 MODS = {
     'chat-mention': ('Microchip-Chat-Mention', 'Microchip Chat Mention', 'Current FAF and UI Mod Tools for the options screen.'),
     'client-test': ('Microchip-Client-Test', 'Microchip Client Test Recorder', 'Diagnostic recorder; updated Microchip x64 engine for additional network metrics.'),
+    'enemy-unit-alert': ('Microchip-Enemy-Unit-Alert', 'Microchip Enemy Unit Alert', 'Unranked games only. All players need the same version installed. Install UI Mod Tools to configure your alerts.'),
     'eco-sharing': ('Microchip-Eco-Sharing', 'Microchip Eco Sharing', 'Unranked games only. All players need this simulation mod installed. Allied economy data must be available for automatic sharing.'),
     'logo-stamps': ('Microchip-Evil-Stamp', 'Microchip Logo Stamps', 'FAF with painting enabled in Interface options. Ctrl+Shift+L opens the picker.'),
     'connectivity': ('Microchip-F11-Lag-Connectivity-Screen', 'Microchip F11 Connectivity', 'Updated Microchip x64 engine for wait metrics; classic engines show unavailable timing.'),
@@ -67,7 +68,7 @@ def build(root, tag, output):
         if bundle.testzip() is not None:
             raise ValueError('ZIP integrity check failed')
         assert all(name.startswith(folder + '/') for name in bundle.namelist())
-    activation = ("The host enables Eco Sharing in the unranked game lobby." if slug == "eco-sharing"
+    activation = (f"The host enables {title} in the unranked game lobby." if slug in {"eco-sharing", "enemy-unit-alert"}
                   else "Enable the mod in FAF's UI Mod Manager.")
     notes = f"""## {title} v{actual}
 

@@ -3,17 +3,10 @@ local Groups = import('/mods/Microchip-Enemy-Unit-Alert/modules/groups.lua')
 local worker
 local alertQueue = {}
 
-local function VisibleUnits()
-    if MicrochipGetVisibleEnemies then return MicrochipGetVisibleEnemies() or {} end
-    local info = GetRolloverInfo()
-    local units = {}
-    if info and info.health and info.userUnit then
-        table.insert(units, info.userUnit)
-        if info.focus and info.focus.health and info.focus.userUnit then
-            table.insert(units, info.focus.userUnit)
-        end
-    end
-    return units
+local latestSightings = {}
+
+function MicrochipReceiveSightings(snapshot)
+    if snapshot.army == GetFocusArmy() then latestSightings = snapshot.units end
 end
 
 -- Group membership can change in fog without any individual unit moving.
@@ -50,12 +43,10 @@ local function Monitor(focus)
         if hasRules and settings.enabled and ping.OriginalFocusArmy == focus and (settings.marker or settings.ping or settings.chat) then
             local now = GetSystemTimeSeconds()
             local visible, candidates = {}, {}
-            for _, unit in ipairs(VisibleUnits()) do
-                if not unit:IsDead() and not IsAlly(focus, unit:GetArmy()) and unit.GetFractionComplete
-                    and Config.Selected(settings, unit:GetUnitId(), unit:GetBlueprint()) then
-                    table.insert(candidates, {unit = unit, id = unit:GetEntityId(), blueprint = unit:GetUnitId(),
-                        structure = unit:IsInCategory('STRUCTURE'), bomber = unit:IsInCategory('BOMBER'),
-                        position = unit:GetPosition(), building = unit:GetFractionComplete() < 1})
+            for _, sighting in ipairs(latestSightings) do
+                local bp = __blueprints[sighting.blueprint]
+                if bp and Config.Selected(settings, sighting.blueprint, bp) then
+                    table.insert(candidates, sighting)
                 end
             end
             local groups = Groups.Build(candidates)
@@ -72,7 +63,7 @@ local function Monitor(focus)
                     if old and old ~= id then retired[old] = true end
                     leaderOf[member.id] = id
                 end
-                local unit, position = group.seed.unit, group.position
+                local position = group.position
                 visible[id] = group
                 local count = table.getn(group.members)
                 local stage = count .. '/' .. group.building
@@ -100,13 +91,14 @@ local function Monitor(focus)
                 end
                 if stageChanged or moved then
                     reported[id] = {stage = stage, time = now, position = position}
-                    local name = Config.UnitName(unit:GetBlueprint(), unit:GetUnitId())
+                    local bp = __blueprints[group.seed.blueprint]
+                    local name = Config.UnitName(bp, group.seed.blueprint)
                     local army = GetArmiesTable().armiesTable[focus]
-                    local role = LOC(unit:GetBlueprint().Description or '')
+                    local role = LOC(bp.Description or '')
                     if role ~= '' and role ~= name then name = role .. ' (' .. name .. ')' end
                     if settings.ping and (not lastAttackTime or now - lastAttackTime >= settings.overallPingDelay)
                         and NeedsAttackPing(group, lastPing, now, settings.repeatDelay) then
-                        table.insert(alertQueue, {id = id, kind = 'ping', strategic = unit:IsInCategory('STRATEGICBOMBER')})
+                        table.insert(alertQueue, {id = id, kind = 'ping', strategic = group.seed.strategic})
                     end
                     if settings.marker and not ping.MicrochipUpdateSighting(id, position, focus - 1) then
                         table.insert(alertQueue, {id = id, kind = 'marker', name = name, color = army.color})
@@ -202,7 +194,11 @@ end
 
 local PreviousCreateUI = CreateUI
 function CreateUI(isReplay)
+    latestSightings = {}
     local result = PreviousCreateUI(isReplay)
+    if rawget(_G, 'UMT') then
+        import('/mods/Microchip-Enemy-Unit-Alert/Main.lua').Main()
+    end
     if worker then KillThread(worker); worker = nil end
     local focus = GetFocusArmy()
     if not isReplay and not SessionIsReplay() and focus > 0 and not IsObserver() then
