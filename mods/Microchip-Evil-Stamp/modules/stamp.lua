@@ -53,3 +53,23 @@ end
 function Stamp(design,mouse)
     return Publish(Prepare(design,mouse))
 end
+
+-- Use a fixed map footprint for automatic stamps even when the ACU is off camera.
+function Beside(design, position)
+    if CurrentTime() >= lastStamp and CurrentTime() - lastStamp < 5 then return false end
+    local size = SessionGetScenarioInfo().size
+    local x = position[1] + 11
+    if x + 9 > size[1] then x = position[1] - 11 end
+    local z = math.max(7, math.min(size[2] - 7, position[3]))
+    local samples = Drawing.Project(function(px, pz) return {px, position[2], pz} end,
+        {x, z}, 0.1, {-2, -2, size[1]+2, size[2]+2}, size, design)
+    if not samples then return false end
+    for _, view in pairs(WorldViews.GetWorldViews()) do
+        local canvas = view.PaintingCanvas
+        if canvas and not IsDestroyed(canvas) and canvas.Adapter and canvas:IsEnabledByGameOptions() then
+            local player = GetArmiesTable().armiesTable[GetFocusArmy()]
+            if player then return Publish({samples=samples, canvas=canvas, colour=player.color}) end
+        end
+    end
+    return false
+end

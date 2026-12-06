@@ -17,10 +17,9 @@ function Toggle()
     local mouse=GetMouseScreenPos()
     -- Capture terrain positions before the menu takes focus or the camera moves.
     local prepared={mc=Stamp.Prepare('mc',mouse),husky=Stamp.Prepare('husky',mouse)}
-    if not prepared.mc and not prepared.husky then return end
     window=Bitmap(GetFrame(0),UIUtil.UIFile('/scx_menu/panel-brd/panel_brd_m.dds'))
     local panel=window
-    panel.Width:Set(410); panel.Height:Set(240)
+    panel.Width:Set(410); panel.Height:Set(305)
     panel.Depth:Set(GetFrame(0):GetTopmostDepth()+10)
     panel.cover=UIUtil.CreateWorldCover(panel)
     panel.border=UIUtil.CreateSCXMenuPanelBorder(panel)
@@ -46,7 +45,11 @@ function Toggle()
         end)
         if not prepared[id] then control:Disable() end
     end
-    button('Cancel',180,Close)
+    button('Player assignments',170,function()
+        Close()
+        import('/mods/Microchip-Evil-Stamp/modules/assignments.lua').Open()
+    end)
+    button('Cancel',230,Close)
     panel.HandleEvent=function(self,event)
         if event.Type=='KeyDown' and event.KeyCode==UIUtil.VK_ESCAPE then Close(); return true end
     end

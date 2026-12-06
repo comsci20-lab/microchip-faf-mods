@@ -3,7 +3,7 @@
 Enable the UI mod, hover over the battlefield, and press **Ctrl+Shift+L**.
 Choose **MC Chip** or **Drunk Husky**, or Cancel / Escape without drawing.
 The stamp appears at the terrain position captured when you opened the menu.
-No drawing is sent until you choose a logo.
+Open **Player assignments** to choose a current human player and stamp. Choices are saved by nickname. Select **No stamp** to clear one. After 2:00 of game time, each assigned commander is stamped once when located. Allied clients with the mod also identify their commander to teammates. For an enemy commander, hover over the identified unit.
 
 MC Chip is the square processor with MC lettering and three pins per side.
 Drunk Husky is a simplified line drawing with pointed ears, sleepy eyes, a
@@ -15,5 +15,5 @@ or map edge are rejected. Other players need no mod.
 
 The mod retains its existing folder and UID so it replaces the previous stamp.
 Ctrl+Shift+L temporarily overrides select-nearest-land-factory while enabled.
-No automatic startup drawing, simulation changes or drawing-limit changes.
+Manual and automatic stamps share the normal painting cooldown.
 Author: Microchip.
