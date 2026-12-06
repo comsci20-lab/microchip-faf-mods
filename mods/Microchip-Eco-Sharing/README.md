@@ -1,6 +1,6 @@
 # Microchip Eco Sharing
 
-UI-only mod by Microchip. Works with classic FAF and faf-re. Only the giver needs it.
+**Unranked games only.** Microchip Eco Sharing v6 is a simulation mod. All players need v6 installed, and the host enables it in the custom game lobby before launch. Each player controls their own gifts through the ECO panel.
 
 Preserves the installed original red metal frame, resource icons, lime sliders
 and checked buttons.
@@ -18,8 +18,7 @@ Closing the panel without Apply leaves the active settings unchanged.
   preserving reserve percentages and resource selections.
 
 It uses the same visible allied storage information as the scoreboard and the
-normal `GiveResourcesToPlayer` callback. It does not read hidden enemy economies
-or install simulation code. Receivers with missing/stale data are skipped.
+normal `GiveResourcesToPlayer` callback. It does not read hidden enemy economies. Receivers with missing/stale data are skipped.
 Tick **Energy** and/or **Mass** beside at least one ally: enabling sharing alone
 does not select recipients. Apply stays open with a warning if none are selected.
 
@@ -37,6 +36,6 @@ The menu frame expands to contain all overlay buttons and their dropdown arrows,
 including the separate Microchip Team Colour Bands button.
 
 To install manually, extract the **Microchip-Eco-Sharing** folder into your FAF
-Mods folder and enable **Microchip Eco Sharing** in UI Mod Manager. Restart the game.
+Mods folder, replacing the previous UI-only copy. Restart FAF and select **Microchip Eco Sharing** in the unranked lobby’s game mods.
 
 Version 5 reports each gift separately to allied chat: `Sent Energy 232 to Player` or `Sent Mass 50 to Player`. Zero amounts are omitted. These are the requested amounts when the normal simulation callback is submitted; the game's receipt confirms what actually arrived. The sharing interval remains three real and simulation seconds.

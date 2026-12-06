@@ -1,10 +1,10 @@
 name = 'Microchip Eco Sharing'
-uid = '849c9217-9d64-45d2-b12b-a51ae676eba4'
-version = 5
-description = 'Share surplus above separate mass and energy reserves with selected empty allies. Equal allocation or FAF-rating priority with manual ordering. UI only; uses normal FAF resource gifts.'
+uid = 'c407ac64-761c-43c6-8479-39932eed28f2'
+version = 6
+description = 'Unranked games only. Host-enabled simulation mod. Share surplus above separate mass and energy reserves with selected empty allies. Equal allocation or FAF-rating priority with manual ordering.'
 author = 'Microchip'
 exclusive = false
-ui_only = true
+ui_only = false
 selectable = true
 enabled = true
 

@@ -10,7 +10,7 @@ import zipfile
 MODS = {
     'chat-mention': ('Microchip-Chat-Mention', 'Microchip Chat Mention', 'Current FAF and UI Mod Tools for the options screen.'),
     'client-test': ('Microchip-Client-Test', 'Microchip Client Test Recorder', 'Diagnostic recorder; updated Microchip x64 engine for additional network metrics.'),
-    'eco-sharing': ('Microchip-Eco-Sharing', 'Microchip Eco Sharing', 'FAF; allied economy data must be available for automatic sharing.'),
+    'eco-sharing': ('Microchip-Eco-Sharing', 'Microchip Eco Sharing', 'Unranked games only. All players need this simulation mod installed. Allied economy data must be available for automatic sharing.'),
     'logo-stamps': ('Microchip-Evil-Stamp', 'Microchip Logo Stamps', 'FAF with painting enabled in Interface options. Ctrl+Shift+L opens the picker.'),
     'connectivity': ('Microchip-F11-Lag-Connectivity-Screen', 'Microchip F11 Connectivity', 'Updated Microchip x64 engine for wait metrics; classic engines show unavailable timing.'),
     'icon-mod': ('Microchip-Icon-Mod', 'Microchip Icon Mod', 'Updated Microchip x64 engine for live icon scaling; UI Mod Tools for options. Original icon credits remain in mod_info.lua.'),
@@ -67,6 +67,8 @@ def build(root, tag, output):
         if bundle.testzip() is not None:
             raise ValueError('ZIP integrity check failed')
         assert all(name.startswith(folder + '/') for name in bundle.namelist())
+    activation = ("The host enables Eco Sharing in the unranked game lobby." if slug == "eco-sharing"
+                  else "Enable the mod in FAF's UI Mod Manager.")
     notes = f"""## {title} v{actual}
 
 Requirements: {requirements}
@@ -76,7 +78,7 @@ Requirements: {requirements}
 2. Extract it into your FAF Mods directory, usually:
    `Documents/My Games/Gas Powered Games/Supreme Commander Forged Alliance/mods`
 3. Keep the folder name exactly **{folder}**. Do not add the version to the folder name or leave an extra ZIP wrapper folder.
-4. When updating, replace the old copy of this mod to avoid duplicate mod UIDs. Enable the mod in FAF's UI Mod Manager.
+4. When updating, replace the old copy of this mod to avoid duplicate installations. {activation}
 
 The ZIP contains only this mod. Game executables, personal settings and translator language packs are not included.
 SHA-256: `{digest}`

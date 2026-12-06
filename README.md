@@ -1,6 +1,6 @@
 # Microchip FAF Mods
 
-Standalone UI mods for Forged Alliance Forever, by Microchip.
+Standalone mods for Forged Alliance Forever, by Microchip.
 
 **[Download releases](https://github.com/comsci20-lab/microchip-faf-mods/releases)**
 
@@ -8,7 +8,7 @@ Standalone UI mods for Forged Alliance Forever, by Microchip.
 |---|---|---|
 | Chat Mention | `Microchip-Chat-Mention` | Chat mention popups; UI Mod Tools for options |
 | Client Test Recorder | `Microchip-Client-Test` | Passive local diagnostics; extra metrics need the updated engine |
-| Eco Sharing | `Microchip-Eco-Sharing` | Share selected surplus with empty allies |
+| Eco Sharing | `Microchip-Eco-Sharing` | Unranked games only. The host enables this simulation mod in the lobby to allow surplus sharing with allies. |
 | Lobby Ready Alert | `Microchip-Lobby-Ready-Alert` | Alert when all lobby players are ready |
 | Logo Stamps | `Microchip-Evil-Stamp` | Ctrl+Shift+L: MC Chip or Drunk Husky; painting enabled |
 | F11 Connectivity | `Microchip-F11-Lag-Connectivity-Screen` | Sorted by total wait; optional "who is lagging?" chat bot (UI Mod Tools); wait metrics require the updated engine |
@@ -22,7 +22,7 @@ Standalone UI mods for Forged Alliance Forever, by Microchip.
 1. Close the game and download the ZIP for the mod you want from Releases.
 2. Extract into `Documents/My Games/Gas Powered Games/Supreme Commander Forged Alliance/mods`.
 3. Preserve the installation folder name exactly. Do not append a version or leave an extra wrapper folder.
-4. Replace the previous copy when updating, avoiding duplicate mod UIDs. Enable the mod in FAF's UI Mod Manager.
+4. Replace the previous copy when updating, avoiding duplicate mod UIDs. Enable UI mods in FAF's UI Mod Manager. For Eco Sharing, the host selects the simulation mod in the unranked game lobby.
 
 Each release includes its requirements, installation notes and SHA-256 checksum.
 Game executables and offline translation models are not bundled.
