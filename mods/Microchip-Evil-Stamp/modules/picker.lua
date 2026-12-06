@@ -41,7 +41,7 @@ function Toggle()
         local control=button(choice.label,choice.y,function()
             local drawing=prepared[id]
             Close()
-            Stamp.Publish(drawing)
+            Stamp.Request(drawing)
         end)
         if not prepared[id] then control:Disable() end
     end

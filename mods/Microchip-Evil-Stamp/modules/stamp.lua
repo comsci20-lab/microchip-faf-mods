@@ -50,13 +50,48 @@ function Publish(prepared)
     return true
 end
 
+-- Keep the prepared world coordinates while waiting, including for brief sightings.
+local waiting = {}
+local worker
+
+local function TryNext()
+    local prepared = waiting[1]
+    if not prepared then return end
+    if IsDestroyed(prepared.canvas) then
+        table.remove(waiting, 1)
+        return
+    end
+    if not prepared.canvas:IsEnabledByGameOptions() then return end
+    local now = CurrentTime()
+    if now >= lastStamp and now - lastStamp < 5 then return end
+    if not import('/mods/Microchip-Evil-Stamp/modules/ink.lua').Fits(prepared.samples) then return end
+    if Publish(prepared) then table.remove(waiting, 1) end
+end
+
+function Request(prepared)
+    if not prepared then return false end
+    table.insert(waiting, prepared)
+    if not worker then
+        TryNext()
+        if waiting[1] then
+            worker = ForkThread(function()
+                while waiting[1] do
+                    WaitSeconds(0.5)
+                    TryNext()
+                end
+                worker = nil
+            end)
+        end
+    end
+    return true
+end
+
 function Stamp(design,mouse)
-    return Publish(Prepare(design,mouse))
+    return Request(Prepare(design,mouse))
 end
 
 -- Use a fixed map footprint for automatic stamps even when the ACU is off camera.
 function Beside(design, position)
-    if CurrentTime() >= lastStamp and CurrentTime() - lastStamp < 5 then return false end
     local size = SessionGetScenarioInfo().size
     local x = position[1] + 11
     if x + 9 > size[1] then x = position[1] - 11 end
@@ -68,7 +103,7 @@ function Beside(design, position)
         local canvas = view.PaintingCanvas
         if canvas and not IsDestroyed(canvas) and canvas.Adapter and canvas:IsEnabledByGameOptions() then
             local player = GetArmiesTable().armiesTable[GetFocusArmy()]
-            if player then return Publish({samples=samples, canvas=canvas, colour=player.color}) end
+            if player then return Request({samples=samples, canvas=canvas, colour=player.color}) end
         end
     end
     return false

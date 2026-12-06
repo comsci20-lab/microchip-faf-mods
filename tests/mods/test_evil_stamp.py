@@ -82,7 +82,7 @@ class StampTests(unittest.TestCase):
             function import(path)
                 if string.find(path,'stamp.lua',1,true) then return {
                     Prepare=function(id,mouse) prepared=prepared+1; assert(mouse[1]==500); return {id=id} end,
-                    Publish=function(d) published=published+1; chosen=d.id end} end
+                    Request=function(d) published=published+1; chosen=d.id end} end
                 if string.find(path,'uiutil',1,true) then return {bodyFont='body',VK_ESCAPE=27,UIFile=function(p) return p end,
                     CreateWorldCover=control,CreateSCXMenuPanelBorder=control,CreateText=control,
                     CreateButtonStd=function(parent,path,label) local b=control(); buttons[label]=b; return b end} end
@@ -126,13 +126,28 @@ class StampTests(unittest.TestCase):
             function GetArmiesTable() return {armiesTable={{color='ffffffff'}}} end
             function LOG() end
         ''')
+        self.lua.execute((MOD/'modules/ink.lua').read_text())
+        self.lua.execute("""
+            ink={Record=Record,Fits=Fits}
+            local oldImport=import
+            function import(path)
+                if string.find(path,'/ink.lua',1,true) then return ink end
+                return oldImport(path)
+            end
+            function WaitSeconds() coroutine.yield() end
+            function ForkThread(fn) job=coroutine.create(fn); assert(coroutine.resume(job)); return job end
+        """)
         self.lua.execute((MOD/'modules/stamp.lua').read_text(encoding='utf-8-sig'))
         self.lua.execute('''
             assert(Stamp()==false and shared==0)
             enabled=true; assert(Stamp()==true and shared==3 and destroyed==3)
-            assert(Stamp()==false and shared==3)
-            now=106; assert(Stamp()==true and shared==6)
-            now=1; assert(Stamp()==true and shared==9)
+            assert(Stamp()==true and shared==3)
+            now=106; assert(coroutine.resume(job)); assert(shared==6)
+            now=115; ink.Record(100)
+            assert(Stamp()==true and shared==6)
+            now=119; assert(coroutine.resume(job)); assert(shared==6)
+            now=120; assert(coroutine.resume(job)); assert(shared==9 and coroutine.status(job)=='dead')
+            now=1; assert(Stamp()==true and shared==12)
         ''')
 
 

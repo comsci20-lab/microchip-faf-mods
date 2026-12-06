@@ -15,5 +15,5 @@ or map edge are rejected. Other players need no mod.
 
 The mod retains its existing folder and UID so it replaces the previous stamp.
 Ctrl+Shift+L temporarily overrides select-nearest-land-factory while enabled.
-Manual and automatic stamps share the normal painting cooldown.
+Manual and automatic stamps wait in order at their requested map positions. The mod allows 128 points per rolling five seconds across freehand strokes and stamps, and waits until the entire logo fits. This is a local allowance because FAF exposes no remaining-ink meter.
 Author: Microchip.
