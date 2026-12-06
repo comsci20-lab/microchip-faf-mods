@@ -6,6 +6,7 @@ Standalone mods for Forged Alliance Forever, by Microchip.
 
 | Mod | Folder | Requirements / purpose |
 |---|---|---|
+| APM Tracker | `Microchip-APM-Tracker` | Rolling unit-order APM for all human players on the classic scoreboard. Unranked simulation mod. |
 | Chat Mention | `Microchip-Chat-Mention` | Chat mention popups; UI Mod Tools for options |
 | Client Test Recorder | `Microchip-Client-Test` | Passive local diagnostics; extra metrics need the updated engine |
 | Eco Sharing | `Microchip-Eco-Sharing` | Unranked games only. The host enables this simulation mod in the lobby to allow surplus sharing with allies. |
