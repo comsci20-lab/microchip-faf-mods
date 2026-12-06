@@ -55,14 +55,15 @@ ShowNext = function()
     measure:Destroy()
     local height = 78 + table.getn(lines) * lineHeight
     panel.Height:Set(L.ScaleNumber(height))
-    local background = Box(panel, 0, 0, width, height, 'f20c1520')
+    local accent = message.matched and 'ffff8984' or 'ff59e0cf'
+    local background = Box(panel, 0, 0, width, height, message.matched and 'f22e171c' or 'f20c1520')
     background.Depth:Set(panel.Depth() - 1); background:DisableHitTest()
-    Box(panel, 0, 0, 4, height, 'ff59e0cf'):DisableHitTest()
-    Text(panel, message.sender, 12, 23, 12, 'ff59e0cf')
+    Box(panel, 0, 0, 4, height, accent):DisableHitTest()
+    Text(panel, message.sender, 12, 23, 12, accent)
     for i, line in ipairs(lines) do Text(panel, line, fontSize, 23, 41 + (i - 1) * lineHeight) end
     local countdown = Text(panel, '', 11, width - 96, height - 26, 'ff9fb1c2')
     local track = Box(panel, 4, height - 3, width - 4, 3, 'ff263645'); track:DisableHitTest()
-    local progress = Box(panel, 4, height - 3, width - 4, 3, 'ff59e0cf'); progress:DisableHitTest()
+    local progress = Box(panel, 4, height - 3, width - 4, 3, accent); progress:DisableHitTest()
     local close = Box(panel, width - 37, 9, 28, 28, 'ff1d2b3b')
     local cross = Text(close, 'X', 15, 0, 0, 'ffc4d2e0'); L.AtCenterIn(cross, close)
     local born, closing = GetSystemTimeSeconds(), nil
@@ -122,7 +123,7 @@ end
 function Push(message)
     if current and IsDestroyed(current) then current = nil end
     -- Preserve the current popup's full lifetime; queue a bounded burst behind it.
-    if table.getn(queue) >= 5 then table.remove(queue, 1) end
+    if not message.showAll and table.getn(queue) >= 5 then table.remove(queue, 1) end
     table.insert(queue, message)
     local ok, problem = pcall(ShowNext)
     if not ok then Clear(); WARN('Microchip Chat Mention popup: ' .. tostring(problem)) end

@@ -7,6 +7,7 @@ function Normalize(value)
     if fontSize ~= fontSize then fontSize = 17 end
     return {
         enabled = value.enabled ~= false,
+        showAll = value.showAll == true,
         nicknames = type(value.nicknames) == 'string' and string.sub(value.nicknames, 1, 256) or '',
         seconds = math.max(1, math.min(120, math.floor(seconds))),
         simulation = value.simulation == true,

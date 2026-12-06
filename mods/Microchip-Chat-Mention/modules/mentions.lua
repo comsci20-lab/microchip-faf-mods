@@ -31,7 +31,7 @@ function Receive(sender, message, entry)
     if entry.Camera or entry.Location or (entry.Type and entry.Type ~= 'Chat') then return end
     local player = PlayerName()
     local matched = Matching.Match(message.text, player, config.nicknames)
-    if not matched then return end
+    if not matched and not config.showAll then return end
     local now = GetSystemTimeSeconds()
     for key, seen in pairs(recent) do if now - seen > 2 then recent[key] = nil end end
     local key = sender .. '\0' .. tostring(message.Id or message.text) .. '\0' .. tostring(message.to)
@@ -39,6 +39,7 @@ function Receive(sender, message, entry)
     recent[key] = now
     import('/mods/Microchip-Chat-Mention/modules/popup.lua').Push({
         sender = sender, text = message.text, matched = matched,
+        showAll = config.showAll,
         channel = message.to == 'allies' and 'ALLIES' or (type(message.to) == 'number' and 'PRIVATE' or 'ALL'),
         seconds = config.seconds,
         sound = config.sound,
@@ -68,7 +69,7 @@ function Start()
         if player == '' then player = 'Microchip' end
         -- Local UI only: never send test messages to the session or simulation.
         import('/mods/Microchip-Chat-Mention/modules/popup.lua').Push({
-            sender = 'Mention Test', channel = 'LOCAL TEST', seconds = config.seconds,
+            matched = true, sender = 'Mention Test', channel = 'LOCAL TEST', seconds = config.seconds,
             text = player .. ', this is your 10-second mention test.',
             sound = config.sound, fontSize = config.fontSize,
         })

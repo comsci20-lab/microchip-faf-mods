@@ -88,10 +88,11 @@ function Open(parent)
         end
         return function() return checked end
     end
-    local enabled = Check('Enable chat mention popups', 320, config.enabled)
-    local simulation = Check('Simulation mode - local test every 10 seconds', 355, config.simulation)
-    local sound = Check('Play notification sound when a message pops up', 390, config.sound)
-    local status = Text('Test Popup is immediate. Save to keep changes for incoming messages.', 12, 22, 431, 'ff9fb1c2')
+    local enabled = Check('Enable chat popups', 320, config.enabled)
+    local showAll = Check('Show all chat messages in popups', 348, config.showAll)
+    local simulation = Check('Simulation mode - local test every 10 seconds', 376, config.simulation)
+    local sound = Check('Play notification sound when a message pops up', 404, config.sound)
+    local status = Text('Test Popup is immediate. Save to keep changes for incoming messages.', 12, 22, 439, 'ff9fb1c2')
     local function Draft()
         local value = tonumber(seconds:GetText())
         if not value or value ~= math.floor(value) or value < 1 or value > 120 then
@@ -101,13 +102,13 @@ function Open(parent)
         if not size or size ~= math.floor(size) or size < 12 or size > 32 then
             status:SetText('Enter a whole font size from 12 to 32.'); return nil
         end
-        return {enabled = enabled(), seconds = value, nicknames = names:GetText(),
+        return {enabled = enabled(), showAll = showAll(), seconds = value, nicknames = names:GetText(),
                 fontSize = size, simulation = simulation(), sound = sound()}
     end
     preview = function()
         local draft = Draft()
         if draft then import('/mods/Microchip-Chat-Mention/modules/popup.lua').Preview({
-            sender = 'Teammate', channel = 'ALLIES', seconds = draft.seconds,
+            matched = true, sender = 'Teammate', channel = 'ALLIES', seconds = draft.seconds,
             fontSize = draft.fontSize, sound = draft.sound,
             text = (Mention.PlayerName() ~= '' and Mention.PlayerName() or 'Microchip') .. ', can you cover the north side?',
         }) end
