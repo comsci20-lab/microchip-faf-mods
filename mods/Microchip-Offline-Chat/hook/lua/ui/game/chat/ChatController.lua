@@ -1,6 +1,11 @@
 -- Classic engines can keep this UI mod enabled; the offline bridge is x64-only.
 if rawget(_G, 'MicrochipQueueTranslation') then
-local Translator = import('/fafengine/lua/ui/translation.lua')
+local helper = '/scfa/lua/ui/translation.lua'
+if not DiskGetFileInfo(helper) then
+    helper = '/fafengine/lua/ui/translation.lua'
+    if not DiskGetFileInfo(helper) then return end
+end
+local Translator = import(helper)
 Translator.Reset()
 local originalAppendEntry = AppendEntry
 local originalOnReceive = OnReceive

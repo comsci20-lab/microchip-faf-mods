@@ -7,11 +7,14 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class ChatTests(unittest.TestCase):
-    def setUp(self):
+    def load_hook(self, modern=True, legacy=False, bridge=True):
         self.lua = LuaRuntime(unpack_returned_tuples=True)
+        self.lua.globals().modern = modern
+        self.lua.globals().legacy = legacy
+        self.lua.globals().bridge = bridge
         self.lua.execute('''
             entries = {}; requests = {}; callbacks = {}; resets = 0
-            MicrochipQueueTranslation = function() end
+            MicrochipQueueTranslation = bridge and function() end or nil
             GetFocusArmy = function() return 1 end
             GetSessionClients = function() return {{name='Me', ['local']=true}} end
             OnReceive = function(sender, message) AppendEntry(message) end
@@ -21,10 +24,36 @@ class ChatTests(unittest.TestCase):
               Reset = function() resets=resets+1 end,
               Translate = function(text, cb) table.insert(requests,text); table.insert(callbacks,cb) end
             }
-            import = function() return translator end
+            function DiskGetFileInfo(path)
+                if (modern and path == '/scfa/lua/ui/translation.lua') or
+                   (legacy and path == '/fafengine/lua/ui/translation.lua') then return {} end
+            end
+            function import(path)
+                assert(DiskGetFileInfo(path), 'unable to find ' .. path)
+                imported = path
+                return translator
+            end
         ''')
         source = ROOT/'mods/Microchip-Offline-Chat/hook/lua/ui/game/chat/ChatController.lua'
         self.lua.execute(source.read_text(encoding='utf-8-sig'))
+
+    def setUp(self):
+        self.load_hook()
+
+    def test_prefers_current_mount_and_supports_legacy_mount(self):
+        for modern, expected in [(True, '/scfa/lua/ui/translation.lua'), (False, '/fafengine/lua/ui/translation.lua')]:
+            with self.subTest(modern=modern):
+                self.load_hook(modern=modern, legacy=True)
+                self.assertEqual(self.lua.globals().imported, expected)
+                self.assertEqual(self.lua.globals().resets, 1)
+
+    def test_chat_survives_absent_helper_or_bridge(self):
+        for modern, bridge in [(False, True), (True, False)]:
+            with self.subTest(modern=modern, bridge=bridge):
+                self.load_hook(modern=modern, bridge=bridge)
+                self.lua.execute("OnReceive('Ally', {ArmyID=2, Text='hello'})")
+                self.assertEqual(len(self.lua.globals().entries), 1)
+                self.assertIsNone(self.lua.globals().imported)
 
     def test_only_local_append_and_preserves_channel(self):
         self.lua.execute("AppendEntry{ArmyID=2,Name='Ally:',Text='bonjour',Recipient='allies',Id='unique'}")
