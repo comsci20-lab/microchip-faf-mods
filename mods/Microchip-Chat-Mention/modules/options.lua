@@ -89,7 +89,7 @@ function Open(parent)
         return function() return checked end
     end
     local enabled = Check('Enable chat popups', 320, config.enabled)
-    local showAll = Check('Show all chat messages in popups', 348, config.showAll)
+    local showAll = Check('Show all incoming chat in popups', 348, config.showAll)
     local simulation = Check('Simulation mode - local test every 10 seconds', 376, config.simulation)
     local sound = Check('Play notification sound when a message pops up', 404, config.sound)
     local status = Text('Test Popup is immediate. Save to keep changes for incoming messages.', 12, 22, 439, 'ff9fb1c2')

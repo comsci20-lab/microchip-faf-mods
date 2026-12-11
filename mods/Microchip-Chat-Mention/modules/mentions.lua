@@ -2,7 +2,17 @@ local Prefs = import('/lua/user/prefs.lua')
 local Matching = import('/mods/Microchip-Chat-Mention/modules/matching.lua')
 local settings
 local recent = {}
-local simulationTimer, nextSimulation
+local timer, nextSimulation
+local batch, deadline
+local batchSeconds = 5
+
+local function FlushDue(now)
+    if deadline and now >= deadline then
+        local ready = batch
+        batch, deadline = nil, nil
+        import('/mods/Microchip-Chat-Mention/modules/popup.lua').PushBatch(ready)
+    end
+end
 
 function Settings()
     if not settings then settings = Matching.Normalize(Prefs.GetFromCurrentProfile('microchip_chat_mention')) end
@@ -13,7 +23,10 @@ function Save(value)
     settings = Matching.Normalize(value)
     Prefs.SetToCurrentProfile('microchip_chat_mention', settings)
     nextSimulation = nil
-    if not settings.enabled then import('/mods/Microchip-Chat-Mention/modules/popup.lua').Clear() end
+    if not settings.enabled then
+        batch, deadline = nil, nil
+        import('/mods/Microchip-Chat-Mention/modules/popup.lua').Clear()
+    end
 end
 
 function PlayerName()
@@ -30,6 +43,7 @@ function Receive(sender, message, entry)
     if type(message.text) ~= 'string' or message.to == 'notify' then return end
     if entry.Camera or entry.Location or (entry.Type and entry.Type ~= 'Chat') then return end
     local player = PlayerName()
+    if player ~= '' and string.lower(sender) == string.lower(player) then return end
     local matched = Matching.Match(message.text, player, config.nicknames)
     if not matched and not config.showAll then return end
     local now = GetSystemTimeSeconds()
@@ -37,7 +51,9 @@ function Receive(sender, message, entry)
     local key = sender .. '\0' .. tostring(message.Id or message.text) .. '\0' .. tostring(message.to)
     if recent[key] then return end
     recent[key] = now
-    import('/mods/Microchip-Chat-Mention/modules/popup.lua').Push({
+    FlushDue(now)
+    if not batch then batch, deadline = {}, now + batchSeconds end
+    table.insert(batch, {
         sender = sender, text = message.text, matched = matched,
         showAll = config.showAll,
         channel = message.to == 'allies' and 'ALLIES' or (type(message.to) == 'number' and 'PRIVATE' or 'ALL'),
@@ -48,20 +64,22 @@ function Receive(sender, message, entry)
 end
 
 function Start()
-    if simulationTimer and not IsDestroyed(simulationTimer) then return end
+    if timer and not IsDestroyed(timer) then return end
+    if timer then batch, deadline, recent = nil, nil, {} end
     nextSimulation = nil
     local frame = GetFrame(0)
-    simulationTimer = import('/lua/maui/group.lua').Group(frame)
+    timer = import('/lua/maui/group.lua').Group(frame)
     -- Maui groups have circular default layout variables until both axes are
     -- anchored. Even a non-drawing timer must have a valid layout in the tree.
-    simulationTimer.Width:Set(1); simulationTimer.Height:Set(1)
-    simulationTimer.Left:Set(frame.Left); simulationTimer.Top:Set(frame.Top)
-    simulationTimer:DisableHitTest()
-    simulationTimer:SetNeedsFrameUpdate(true)
-    simulationTimer.OnFrame = function()
+    timer.Width:Set(1); timer.Height:Set(1)
+    timer.Left:Set(frame.Left); timer.Top:Set(frame.Top)
+    timer:DisableHitTest()
+    timer:SetNeedsFrameUpdate(true)
+    timer.OnFrame = function()
         local config = Settings()
-        if not config.enabled or not config.simulation then nextSimulation = nil; return end
         local now = GetSystemTimeSeconds()
+        FlushDue(now)
+        if not config.enabled or not config.simulation then nextSimulation = nil; return end
         if not nextSimulation then nextSimulation = now + 10 end
         if now < nextSimulation then return end
         nextSimulation = now + 10

@@ -1,27 +1,36 @@
 local Mention = import('/mods/Microchip-Chat-Mention/modules/mentions.lua')
 local oldReceive, oldAppend = OnReceive, AppendEntry
 local incoming
+-- Sim delivery may use an army nickname, or arrive before the client list is available.
+-- FAF stamps an ID before sending; keep only the most recent local sends.
+local sentIds, sentSlot = {}, 1
+local oldSendThroughSim = SendThroughSim
+if oldSendThroughSim then
+    function SendThroughSim(message)
+        oldSendThroughSim(message)
+        if message.Id then
+            sentIds[sentSlot] = message.Id
+            sentSlot = sentSlot == 128 and 1 or sentSlot + 1
+        end
+    end
+end
 
 function OnReceive(sender, message)
     local previous = incoming
     incoming = {sender = sender, message = message}
+    if type(message) == 'table' and message.Id then
+        for _, id in ipairs(sentIds) do
+            if id == message.Id then incoming = nil; break end
+        end
+    end
     oldReceive(sender, message)
     incoming = previous
 end
 
 function AppendEntry(entry)
     oldAppend(entry)
-    -- Both received chat and locally echoed outgoing messages arrive here.
-    -- Preserve FAF's routing/mute filters before looking for mentions.
-    if entry and IsValidEntry(entry) then
-        if incoming then
-            Mention.Receive(incoming.sender, incoming.message, entry)
-        elseif entry.ArmyID and entry.ArmyID > 0 then
-            local armies = GetArmiesTable().armiesTable
-            local army = armies and armies[entry.ArmyID]
-            if army and army.nickname then
-                Mention.Receive(army.nickname, {text = entry.Text, to = entry.Recipient, Id = entry.Id}, entry)
-            end
-        end
+    -- Only received chat has sender context. A private outgoing echo is appended directly.
+    if incoming and entry and IsValidEntry(entry) then
+        Mention.Receive(incoming.sender, incoming.message, entry)
     end
 end

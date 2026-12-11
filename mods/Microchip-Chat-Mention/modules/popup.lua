@@ -39,8 +39,10 @@ end
 local ShowNext
 ShowNext = function()
     if current or not queue[1] then return end
-    local message = table.remove(queue, 1)
-    local fontSize = message.fontSize or 17
+    local messages = table.remove(queue, 1)
+    local first = messages[1]
+    local single = not messages[2]
+    local fontSize = first.fontSize or 17
     local lineHeight = fontSize + 7
     local frame = GetFrame(0)
     local width = math.min(640, frame.Width() / L.ScaleNumber(1) - 40)
@@ -51,22 +53,59 @@ ShowNext = function()
     L.AtHorizontalCenterIn(panel, frame)
 
     local measure = Text(panel, '', fontSize, 24, 66)
-    local lines = Wrap(message.text, L.ScaleNumber(width - 48), function(text) return measure:GetStringAdvance(text) end)
+    local rows = {}
+    local hasMention, playSound = false, false
+    local function Measure(text) return measure:GetStringAdvance(text) end
+    for _, message in ipairs(messages) do
+        hasMention = hasMention or message.matched
+        playSound = playSound or message.sound
+        local content = single and message.text or (message.sender .. ': ' .. message.text)
+        local wrapped = Wrap(content, L.ScaleNumber(width - 48), Measure)
+        for _, line in ipairs(wrapped) do
+            table.insert(rows, {text = line, color = not single and message.matched and 'ffff8984' or 'fff1f6ff'})
+        end
+    end
     measure:Destroy()
-    local height = 78 + table.getn(lines) * lineHeight
+    -- Keep the footer and navigation inside the frame, even with large fonts.
+    local available = frame.Height() / L.ScaleNumber(1) - 78 - 78 - 16
+    local visible = math.min(table.getn(rows), math.max(1, math.floor(available / lineHeight)))
+    local height = 78 + visible * lineHeight
     panel.Height:Set(L.ScaleNumber(height))
-    local accent = message.matched and 'ffff8984' or 'ff59e0cf'
-    local background = Box(panel, 0, 0, width, height, message.matched and 'f22e171c' or 'f20c1520')
+    local accent = hasMention and 'ffff8984' or 'ff59e0cf'
+    local background = Box(panel, 0, 0, width, height, hasMention and 'f22e171c' or 'f20c1520')
     background.Depth:Set(panel.Depth() - 1); background:DisableHitTest()
     Box(panel, 0, 0, 4, height, accent):DisableHitTest()
-    Text(panel, message.sender, 12, 23, 12, accent)
-    for i, line in ipairs(lines) do Text(panel, line, fontSize, 23, 41 + (i - 1) * lineHeight) end
+    local heading = single and first.sender or (tostring(table.getn(messages)) .. ' chat messages')
+    Text(panel, heading, 12, 23, 12, accent)
+    local labels = {}
+    for i = 1, visible do
+        labels[i] = Text(panel, rows[i].text, fontSize, 23, 41 + (i - 1) * lineHeight, rows[i].color)
+    end
     local countdown = Text(panel, '', 11, width - 96, height - 26, 'ff9fb1c2')
     local track = Box(panel, 4, height - 3, width - 4, 3, 'ff263645'); track:DisableHitTest()
     local progress = Box(panel, 4, height - 3, width - 4, 3, accent); progress:DisableHitTest()
     local close = Box(panel, width - 37, 9, 28, 28, 'ff1d2b3b')
     local cross = Text(close, 'X', 15, 0, 0, 'ffc4d2e0'); L.AtCenterIn(cross, close)
     local born, closing = GetSystemTimeSeconds(), nil
+    local expires = born + openingTime + first.seconds
+    if visible < table.getn(rows) then
+        local page, pages = 1, math.ceil(table.getn(rows) / visible)
+        local nextPage = Box(panel, 22, height - 31, 100, 24, 'ff1d2b3b')
+        local indicator = Text(nextPage, '1 / ' .. pages .. '  >', 12, 0, 0, accent)
+        L.AtCenterIn(indicator, nextPage)
+        nextPage.HandleEvent = function(self, event)
+            if event.Type ~= 'ButtonPress' or closing then return false end
+            page = page == pages and 1 or page + 1
+            indicator:SetText(page .. ' / ' .. pages .. '  >')
+            for i, label in ipairs(labels) do
+                local row = rows[(page - 1) * visible + i]
+                label:SetText(row and row.text or '')
+                if row then label:SetColor(row.color) end
+            end
+            expires = GetSystemTimeSeconds() + first.seconds
+            return true
+        end
+    end
     local offset, alpha, closeOffset, closeAlpha = -28, 0, -28, 0
     local function Close(now)
         if closing then return end
@@ -81,9 +120,9 @@ ShowNext = function()
     panel:SetNeedsFrameUpdate(true)
     panel.OnFrame = function(self, delta)
         local now = GetSystemTimeSeconds()
-        local remaining = math.max(0, message.seconds - math.max(0, now - born - openingTime))
+        local remaining = math.max(0, math.min(first.seconds, expires - now))
         countdown:SetText(tostring(math.ceil(remaining)) .. 's left')
-        progress.Width:Set(L.ScaleNumber((width - 4) * remaining / message.seconds))
+        progress.Width:Set(L.ScaleNumber((width - 4) * remaining / first.seconds))
         if remaining == 0 then Close(now) end
         if closing then
             local t = Clamp((now - closing) / closingTime)
@@ -107,7 +146,7 @@ ShowNext = function()
     -- distance down from the HUD instead of starting outside the viewport.
     panel.Top:Set(math.max(0, frame.Top()) + L.ScaleNumber(50))
     panel:SetAlpha(0, true)
-    if message.sound then
+    if playSound then
         -- An unavailable audio cue must not remove an otherwise valid popup.
         local ok, problem = pcall(function() PlaySound(Sound({Bank = 'Interface', Cue = 'UI_Comm_UEF_In'})) end)
         if not ok then WARN('Microchip Chat Mention sound: ' .. tostring(problem)) end
@@ -121,10 +160,15 @@ function Preview(message)
 end
 
 function Push(message)
+    PushBatch({message})
+end
+
+function PushBatch(messages)
+    if not messages[1] then return end
     if current and IsDestroyed(current) then current = nil end
     -- Preserve the current popup's full lifetime; queue a bounded burst behind it.
-    if not message.showAll and table.getn(queue) >= 5 then table.remove(queue, 1) end
-    table.insert(queue, message)
+    if not messages[1].showAll and table.getn(queue) >= 5 then table.remove(queue, 1) end
+    table.insert(queue, messages)
     local ok, problem = pcall(ShowNext)
     if not ok then Clear(); WARN('Microchip Chat Mention popup: ' .. tostring(problem)) end
 end

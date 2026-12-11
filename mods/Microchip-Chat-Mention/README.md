@@ -2,7 +2,7 @@
 
 UI-only mod for the current FAF ChatController. It watches your actual local player name and optional extra nicknames. Mentions match literal whole names without caring about ASCII case, so `chip` does not match `microchip`. Non-ASCII names match literally; Unicode case folding is not provided.
 
-The sender and original message slide down below the top HUD. Each popup stays for **10 seconds** by default, with a countdown, shrinking timer bar and corner **X**. The timer uses real time, including while the simulation is paused. Enable **Show all chat messages in popups** to queue ordinary chat in teal and highlight mentions in red. In mentions-only mode, up to five additional mentions queue behind the current popup; a larger burst drops the oldest waiting message.
+The sender and original message slide down below the top HUD. Each popup stays for **10 seconds** by default, with a countdown, shrinking timer bar and corner **X**. The timer uses real time, including while the simulation is paused. The first eligible incoming message starts a **five-second window**. Messages from any player within that window appear together in arrival order, with one sound if enabled. A later message starts a new window. Enable **Show all chat messages in popups** to include ordinary chat alongside highlighted mentions.
 
 Opening uses a 0.36-second slide and fade with a gentle settle. Closing uses a 0.22-second upward slide and fade, for both expiry and the X button. The display timer starts after the entrance, and closing during the entrance continues smoothly from the current position.
 
@@ -12,6 +12,6 @@ The options also include **Simulation mode**, which generates a local test menti
 
 Use the font-size **âˆ’ / +** controls or type a size. The sample text updates live, and the step controls immediately preview the new size. **Test Popup** replaces the current popup and clears waiting previews so repeated tests never wait behind old messages. **Save** keeps the chosen size for subsequent mentions. A sound failure cannot hide the popup.
 
-Chat already accepted by FAF is eligible, including your own messages and locally echoed outgoing private messages. Muted messages, system notifications and camera/location links do not trigger popups. This mod does not send chat or change the simulation. It chains the same ChatController hooks as Microchip Offline Chat Translation.
+Only incoming player chat accepted by FAF is eligible. Your outgoing chat, including private echoes, stays in the normal chat window. Muted messages, system notifications and camera/location links do not trigger popups. This mod does not send chat or change the simulation. It chains the same ChatController hooks as Microchip Offline Chat Translation.
 
 Extract the distributed ZIP into your FAF user `mods` directory, keeping the `Microchip-Chat-Mention` folder intact. Restart the game after enabling the mod. The GIF is an illustrative mockup, not captured gameplay.
