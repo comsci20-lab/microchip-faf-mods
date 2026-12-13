@@ -17,6 +17,12 @@ class PopupDeliveryTests(unittest.TestCase):
             config = {showAll = true}
             clients = {{name = 'Me', ['local'] = true}, {name = 'Scout'}}
             armies = {{nickname = 'Me'}, {nickname = 'Scout'}, {nickname = 'Ally'}}
+            gifts = {}
+            function SimCallback(action) table.insert(gifts, action) end
+            function SessionIsReplay() return replay end
+            function SessionIsGameOver() return over end
+            function IsObserver() return observer end
+            function IsAlly(a,b) return b ~= enemy end
             function GetFocusArmy() return focus or 1 end
             function GetArmiesTable() return {armiesTable = armies} end
             function GetSessionClients() return clients end
@@ -58,7 +64,7 @@ class PopupDeliveryTests(unittest.TestCase):
                 return env
             end
         """)
-        for module in ('matching', 'mentions'):
+        for module in ('matching', 'requests', 'mentions'):
             rel = f'modules/{module}.lua'
             self.mentions = self.g.loadMod((MOD / rel).read_text(), f'/mods/Microchip-Chat-Mention/{rel}')
         self.lua.execute((MOD / 'hook/lua/ui/game/chat/ChatController.lua').read_text())
@@ -133,6 +139,51 @@ class PopupDeliveryTests(unittest.TestCase):
         self.assertEqual(self.messages(), [])
         self.frame(7)
         self.assertEqual(self.messages(), [[('Ally', 'Me, help', True)]])
+
+    def test_resource_calls_and_non_requests(self):
+        detect = self.g.mods['/mods/Microchip-Chat-Mention/modules/requests.lua'].Detect
+        for text in ('E', 'eeee!!!!', 'e e e pls', 'give me energy', 'power plz',
+                     'need e or we lose', "I'm stalling energy", 'boost me e pls'):
+            self.assertEqual(dict(detect(text)), {'Energy': True}, text)
+        for text in ('masss', 'm pls', 'Microchip, please give me mass', 'send me mass for arty',
+                     'can i have some mass please', 'mass?'):
+            self.assertEqual(dict(detect(text)), {'Mass': True}, text)
+        for text in ('who needs energy?', 'sent mass 1.2k to Scout', 'thanks for e',
+                     "don't need mass", 'we need mass torps', 'need more fire power',
+                     'I can send mass', 'build more power', "I'm low on units", 'gg'):
+            self.assertIsNone(detect(text), text)
+
+    def test_gifts_are_manual_per_sender_and_resource(self):
+        self.mentions.Save(self.lua.table_from({'showAll': False}))
+        self.receive(0, 'Scout', 'e pls')
+        self.receive(1, 'Ally', 'need energy and mass', army=3)
+        self.frame(5)
+        self.assertEqual(len(self.g.gifts), 0)
+        give = self.g.mods['/mods/Microchip-Chat-Mention/modules/requests.lua'].Give
+        first, second = self.g.batches[1][1], self.g.batches[1][2]
+        self.assertFalse(give(first, 'Mass', 50))
+        self.assertTrue(give(first, 'Energy', 25))
+        self.assertFalse(give(first, 'Energy', 100))
+        self.assertTrue(give(second, 'Mass', 75))
+        self.assertTrue(give(second, 'Energy', 100))
+        self.assertEqual([dict(g.Args) for g in self.g.gifts.values()], [
+            dict(From=1, To=2, Energy=.25, Mass=0),
+            dict(From=1, To=3, Energy=0, Mass=.75),
+            dict(From=1, To=3, Energy=1, Mass=0)])
+
+    def test_recheck_before_click(self):
+        self.receive(0, 'Scout', 'mass')
+        self.frame(5)
+        message = self.g.batches[1][1]
+        mod = self.g.mods['/mods/Microchip-Chat-Mention/modules/requests.lua']
+        for key, value in [('observer', True), ('over', True), ('replay', True),
+                           ('enemy', 2), ('focus', 2), ('focus', -1)]:
+            self.g[key] = value
+            self.assertFalse(mod.Give(message, 'Mass', 50))
+            self.g[key] = None
+        self.g.armies[2].outOfGame = True
+        self.assertFalse(mod.Give(message, 'Mass', 50))
+        self.assertEqual(len(self.g.gifts), 0)
 
     def test_disable_discards_pending_window(self):
         self.receive(1, 'Scout', 'pending')

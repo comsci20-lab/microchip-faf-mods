@@ -3,6 +3,7 @@ local L = import('/lua/maui/layouthelpers.lua')
 local Group = import('/lua/maui/group.lua').Group
 local Bitmap = import('/lua/maui/bitmap.lua').Bitmap
 local Wrap = import('/lua/maui/text.lua').WrapText
+local Requests = import('/mods/Microchip-Chat-Mention/modules/requests.lua')
 local current, queue = nil, {}
 local openingTime, closingTime = 0.36, 0.22
 
@@ -36,6 +37,44 @@ function Clear()
     current = nil
 end
 
+local function GiftRow(panel, row, y, width, active)
+    local message, resource = row.message, row.resource
+    local bar = Group(panel)
+    bar.Width:Set(L.ScaleNumber(width)); bar.Height:Set(L.ScaleNumber(24))
+    L.AtLeftTopIn(bar, panel, 23, y)
+    local tint = resource == 'Energy' and 'ffffdc70' or 'ff88e785'
+    local step = math.min(68, math.floor(width / 7))
+    local title = resource .. ' > ' .. message.sender
+    local caption = Text(bar, title, 13, 0, 3, tint)
+    if caption:GetStringAdvance(title) > L.ScaleNumber(width - step * 4 - 5) then
+        caption:SetText(resource .. ' > #' .. message.target)
+    end
+    local buttons = {}
+    local function Finish(status)
+        for _, button in ipairs(buttons) do button:Hide() end
+        Text(bar, status, 12, width - step * 4, 4, tint)
+    end
+    if row.status then Finish(row.status); return bar end
+    for i, value in ipairs({25, 50, 75, 100}) do
+        local percent = value
+        local button = Box(bar, width - (5 - i) * step, 0, step - 4, 23, 'ff253e50')
+        buttons[i] = button
+        local label = Text(button, percent .. '%', 13, 0, 0, tint)
+        L.AtCenterIn(label, button)
+        button.HandleEvent = function(self, event)
+            if event.Type == 'MouseEnter' then self:SetSolidColor('ff416780')
+            elseif event.Type == 'MouseExit' then self:SetSolidColor('ff253e50')
+            elseif event.Type == 'ButtonPress' and event.Modifiers.Left and not row.status and active() then
+                row.status = Requests.Give(message, resource, percent) and (percent .. '% requested') or 'Unavailable'
+                Finish(row.status)
+                return true
+            end
+            return false
+        end
+    end
+    return bar
+end
+
 local ShowNext
 ShowNext = function()
     if current or not queue[1] then return end
@@ -64,6 +103,14 @@ ShowNext = function()
         for _, line in ipairs(wrapped) do
             table.insert(rows, {text = line, color = not single and message.matched and 'ffff8984' or 'fff1f6ff'})
         end
+        if message.requests and Requests.Eligible(message.target, message.sender) then
+            lineHeight = math.max(lineHeight, 27)
+            for _, resource in ipairs({'Mass', 'Energy'}) do
+                if message.requests[resource] then
+                    table.insert(rows, {message=message, resource=resource})
+                end
+            end
+        end
     end
     measure:Destroy()
     -- Keep the footer and navigation inside the frame, even with large fonts.
@@ -77,17 +124,31 @@ ShowNext = function()
     Box(panel, 0, 0, 4, height, accent):DisableHitTest()
     local heading = single and first.sender or (tostring(table.getn(messages)) .. ' chat messages')
     Text(panel, heading, 12, 23, 12, accent)
-    local labels = {}
-    for i = 1, visible do
-        labels[i] = Text(panel, rows[i].text, fontSize, 23, 41 + (i - 1) * lineHeight, rows[i].color)
+    local born, closing = GetSystemTimeSeconds(), nil
+    local expires = born + openingTime + first.seconds
+    local function Active()
+        local now = GetSystemTimeSeconds()
+        return not closing and now >= born + openingTime and now < expires
     end
+    local labels = {}
+    local function Render(page)
+        for i = 1, visible do
+            if labels[i] then labels[i]:Destroy(); labels[i] = nil end
+            local row = rows[(page - 1) * visible + i]
+            local y = 41 + (i - 1) * lineHeight
+            if row and row.resource then
+                labels[i] = GiftRow(panel, row, y, width - 46, Active)
+            elseif row then
+                labels[i] = Text(panel, row.text, fontSize, 23, y, row.color)
+            end
+        end
+    end
+    Render(1)
     local countdown = Text(panel, '', 11, width - 96, height - 26, 'ff9fb1c2')
     local track = Box(panel, 4, height - 3, width - 4, 3, 'ff263645'); track:DisableHitTest()
     local progress = Box(panel, 4, height - 3, width - 4, 3, accent); progress:DisableHitTest()
     local close = Box(panel, width - 37, 9, 28, 28, 'ff1d2b3b')
     local cross = Text(close, 'X', 15, 0, 0, 'ffc4d2e0'); L.AtCenterIn(cross, close)
-    local born, closing = GetSystemTimeSeconds(), nil
-    local expires = born + openingTime + first.seconds
     if visible < table.getn(rows) then
         local page, pages = 1, math.ceil(table.getn(rows) / visible)
         local nextPage = Box(panel, 22, height - 31, 100, 24, 'ff1d2b3b')
@@ -97,11 +158,7 @@ ShowNext = function()
             if event.Type ~= 'ButtonPress' or closing then return false end
             page = page == pages and 1 or page + 1
             indicator:SetText(page .. ' / ' .. pages .. '  >')
-            for i, label in ipairs(labels) do
-                local row = rows[(page - 1) * visible + i]
-                label:SetText(row and row.text or '')
-                if row then label:SetColor(row.color) end
-            end
+            Render(page)
             expires = GetSystemTimeSeconds() + first.seconds
             return true
         end

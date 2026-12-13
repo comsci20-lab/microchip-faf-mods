@@ -1,5 +1,6 @@
 local Prefs = import('/lua/user/prefs.lua')
 local Matching = import('/mods/Microchip-Chat-Mention/modules/matching.lua')
+local Requests = import('/mods/Microchip-Chat-Mention/modules/requests.lua')
 local settings
 local recent = {}
 local timer, nextSimulation
@@ -45,7 +46,9 @@ function Receive(sender, message, entry)
     local player = PlayerName()
     if player ~= '' and string.lower(sender) == string.lower(player) then return end
     local matched = Matching.Match(message.text, player, config.nicknames)
-    if not matched and not config.showAll then return end
+    local requests = Requests.Detect(message.text)
+    if requests and (message.Observer or not Requests.Eligible(entry.ArmyID, sender)) then requests = nil end
+    if not matched and not config.showAll and not requests then return end
     local now = GetSystemTimeSeconds()
     for key, seen in pairs(recent) do if now - seen > 2 then recent[key] = nil end end
     local key = sender .. '\0' .. tostring(message.Id or message.text) .. '\0' .. tostring(message.to)
@@ -55,7 +58,7 @@ function Receive(sender, message, entry)
     if not batch then batch, deadline = {}, now + batchSeconds end
     table.insert(batch, {
         sender = sender, text = message.text, matched = matched,
-        showAll = config.showAll,
+        showAll = config.showAll, target = entry.ArmyID, requests = requests,
         channel = message.to == 'allies' and 'ALLIES' or (type(message.to) == 'number' and 'PRIVATE' or 'ALL'),
         seconds = config.seconds,
         sound = config.sound,
