@@ -1,8 +1,9 @@
 name = 'Microchip Lobby Ready Alert'
 uid = 'a16bec45-d3ab-4be7-9915-0a43194c83fe'
 version = 3
+icon = "/mods/Microchip-Lobby-Ready-Alert/icon.png"
 description = [[
-Get a reminder when everyone else in the lobby is ready and the game is waiting for you.
+Hear a reminder when you are the last seated player who needs to ready up.
 
 Features
 - Waits one second to ignore quick changes, then flashes the game window once.

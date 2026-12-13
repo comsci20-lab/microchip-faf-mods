@@ -2,7 +2,7 @@ name = 'Microchip chat toaster'
 uid = '735e3254-ea09-47af-9340-4b98ff696f41'
 version = 12
 description = [[
-See important chat below your main game controls. Mentions stand out in red, and you can send resources straight from a teammate's request.
+See mentions in red below your main game controls and send resources directly from a teammate's chat request.
 
 Features
 - Show all incoming chat or focus on mentions and ally requests.

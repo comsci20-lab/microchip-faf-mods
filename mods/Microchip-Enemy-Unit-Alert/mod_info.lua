@@ -2,8 +2,9 @@ name = 'Microchip Enemy Unit Alert'
 uid = 'cd503515-1084-4350-b58c-544ebf300a69'
 version = 23
 author = 'Microchip'
+icon = "/mods/Microchip-Enemy-Unit-Alert/icon.png"
 description = [[
-Get an alert when your team spots an enemy unit or building you selected. Available in unranked games only.
+Choose enemy units and buildings to watch for and get alerts when your team spots them. Available in unranked games only.
 
 Features
 - Use shared team vision to spot units under construction or already built.
