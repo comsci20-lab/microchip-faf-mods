@@ -1,18 +1,26 @@
 -- Pure matching logic; use literal searches so punctuation in names is safe.
+local function Integer(value, fallback, low, high)
+    local n = tonumber(value)
+    if not n or n ~= n then return fallback end
+    return math.max(low, math.min(high, math.floor(n)))
+end
+
 function Normalize(value)
     value = type(value) == 'table' and value or {}
-    local seconds = tonumber(value.seconds) or 10
-    if seconds ~= seconds then seconds = 10 end
-    local fontSize = tonumber(value.fontSize) or 17
-    if fontSize ~= fontSize then fontSize = 17 end
     return {
         enabled = value.enabled ~= false,
         showAll = value.showAll == true,
         nicknames = type(value.nicknames) == 'string' and string.sub(value.nicknames, 1, 256) or '',
-        seconds = math.max(1, math.min(120, math.floor(seconds))),
+        seconds = Integer(value.seconds, 10, 1, 120),
         simulation = value.simulation == true,
         sound = value.sound == true,
-        fontSize = math.max(12, math.min(32, math.floor(fontSize))),
+        fontSize = Integer(value.fontSize, 17, 12, 32),
+        speech = value.speech == true,
+        speechMode = (value.speechMode == 'allies' or value.speechMode == 'mentions') and value.speechMode or 'all',
+        speakNames = value.speakNames ~= false,
+        voice = Integer(value.voice, 0, 0, 255),
+        volume = Integer(value.volume, 80, 0, 100),
+        rate = Integer(value.rate, 0, -10, 10),
     }
 end
 

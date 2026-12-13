@@ -1,11 +1,13 @@
 name = 'microchipChatToaster'
 uid = '735e3254-ea09-47af-9340-4b98ff696f41'
-version = 12
+version = 13
 description = [[
-See chat mentions in red below your main game controls and send resources directly from a teammate's chat request.
+See chat mentions, hear incoming messages and send resources from teammate requests. Optional speech needs a compatible Windows FAF RE build and never reads your own messages.
 
 Features
 - Show all incoming chat or focus on mentions and ally requests.
+- Read incoming chat, team chat or mentions aloud using offline Windows voices, even with popups off.
+- Choose a voice, volume and speed, include sender names and test the voice locally.
 - Recognise your name and custom nicknames. Ignore your own messages.
 - Group messages received within five seconds into one popup.
 - Recognise mass and energy requests, including shorthand like 'e pls'.
@@ -15,7 +17,7 @@ Features
 - Preview popups or run a local test every ten seconds.
 
 Configuration
-Open UI Mods Options or press Ctrl+Shift+M. Requires the current FAF ChatController.
+Open UI Mods Options or press Ctrl+Shift+M. On the Speech tab, enable reading and click Save. Speech is off by default. Requires the current FAF ChatController. Speech requires a Windows voice and Microchip speech support in FAF RE.
 
 Mod Type
 UI only. Other players do not need to install this mod.]]

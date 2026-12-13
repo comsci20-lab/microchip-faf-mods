@@ -14,6 +14,9 @@ class PopupDeliveryTests(unittest.TestCase):
         self.lua.execute("""
             now = 0
             batches, history = {}, {}
+            spoken = {}
+            function MicrochipSpeak(...) table.insert(spoken, {...}); return true end
+            function MicrochipStopSpeech() stopped = true end
             config = {showAll = true}
             clients = {{name = 'Me', ['local'] = true}, {name = 'Scout'}}
             armies = {{nickname = 'Me'}, {nickname = 'Scout'}, {nickname = 'Ally'}}
@@ -72,7 +75,8 @@ class PopupDeliveryTests(unittest.TestCase):
 
     def receive(self, when, sender, text, army=2, **kwargs):
         self.g.now = when
-        self.g.OnReceive(sender, self.lua.table_from(dict(text=text, army=army, to='all', **kwargs)))
+        kwargs.setdefault('to', 'all')
+        self.g.OnReceive(sender, self.lua.table_from(dict(text=text, army=army, **kwargs)))
 
     def frame(self, when):
         self.g.now = when
@@ -104,23 +108,72 @@ class PopupDeliveryTests(unittest.TestCase):
         self.assertEqual(self.messages()[1], [('Scout', 'two', False)])
 
     def test_own_echo_and_self_receive_remain_in_regular_chat_only(self):
+        self.mentions.Save(self.lua.table_from({'speech': True, 'showAll': True}))
         self.lua.execute("AppendEntry{ArmyID=1, Text='Me echo', Type='Chat', Recipient='all'}")
         self.receive(1, 'Me', 'Me outgoing', army=1)
+        self.receive(2, 'ME', 'team', army=1, to='allies')
+        self.receive(3, 'me', 'private', army=1, to=2)
+        self.receive(4, 'Me', 'observer', army=-1, Observer=True)
+        self.assertEqual(len(self.g.spoken), 0)
         self.frame(7)
         self.assertEqual(self.messages(), [])
-        self.assertEqual(len(self.g.history), 2)
+        self.assertEqual(len(self.g.history), 5)
 
     def test_locally_sent_id_returning_under_an_alias_stays_out_of_popups(self):
+        self.mentions.Save(self.lua.table_from({'speech': True, 'showAll': True}))
         self.lua.execute("""
-            clients = {}
             local message = {text = 'outgoing through sim', army = 1, to = 'all'}
             SendThroughSim(message)
             OnReceive('AnotherArmyNickname', message)
+            clients = {}
+            OnReceive('AnotherArmyNickname', message)
         """)
+        self.assertEqual(len(self.g.spoken), 0)
         self.receive(1, 'Scout', 'still visible', Id='different')
         self.frame(6)
-        self.assertEqual(len(self.g.history), 2)
+        self.assertEqual(len(self.g.history), 3)
         self.assertEqual(self.messages(), [[('Scout', 'still visible', False)]])
+
+    def test_incoming_speech_is_opt_in_immediate_and_independent(self):
+        self.receive(0, 'Ally', 'quiet by default')
+        self.assertEqual(len(self.g.spoken), 0)
+        self.mentions.Save(self.lua.table_from(dict(enabled=False, speech=True, voice=2, rate=-3, volume=65)))
+        self.g.focus = 2
+        self.g.observer = True
+        self.receive(1, 'Scout', 'hello', Id='msg')
+        self.receive(1.1, 'Scout', 'hello')
+        self.receive(1.2, 'Scout', 'hello', Id='msg')
+        self.receive(1.3, 'Scout', 'muted', muted=True)
+        self.receive(1.4, 'Scout', 'notice', to='notify')
+        self.g.replay = True
+        self.receive(2, 'Scout', 'replay')
+        self.g.replay = False
+        self.g.clients = self.lua.table()
+        self.receive(3, 'Alias', 'unknown local client')
+        self.assertEqual(len(self.g.spoken), 1)
+        self.assertEqual(list(self.g.spoken[1].values()), ['Scout says, hello', 2, 65, -3])
+        self.frame(8)
+        self.assertEqual(self.messages(), [])
+
+    def test_speech_filters_and_disable(self):
+        self.mentions.Save(self.lua.table_from(dict(speech=True, speechMode='allies', speakNames=False)))
+        self.receive(1, 'Scout', 'all')
+        self.receive(2, 'Scout', 'help', to='allies')
+        self.mentions.Save(self.lua.table_from(dict(speech=True, speechMode='mentions', nicknames='Blue')))
+        self.receive(3, 'Scout', 'miss')
+        self.receive(4, 'Scout', 'Blue, here', to=1)
+        self.g.stopped = False
+        self.mentions.Save(self.lua.table_from({'speech': False}))
+        self.assertTrue(self.g.stopped)
+        self.receive(5, 'Scout', 'Me again')
+        self.assertEqual([v[1] for v in self.g.spoken.values()], ['help', 'Scout says, Blue, here'])
+
+    def test_unsupported_engine_keeps_popups(self):
+        self.g.MicrochipSpeak = self.g.MicrochipStopSpeech = None
+        self.mentions.Save(self.lua.table_from(dict(speech=True, showAll=True)))
+        self.receive(1, 'Scout', 'hello')
+        self.frame(6)
+        self.assertEqual(self.messages(), [[('Scout', 'hello', False)]])
 
     def test_focus_army_is_not_the_observer_identity(self):
         self.g.focus = 2

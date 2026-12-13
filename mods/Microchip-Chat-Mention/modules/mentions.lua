@@ -23,6 +23,7 @@ end
 function Save(value)
     settings = Matching.Normalize(value)
     Prefs.SetToCurrentProfile('microchip_chat_mention', settings)
+    if rawget(_G, 'MicrochipStopSpeech') then MicrochipStopSpeech() end
     nextSimulation = nil
     if not settings.enabled then
         batch, deadline = nil, nil
@@ -40,20 +41,37 @@ end
 
 function Receive(sender, message, entry)
     local config = Settings()
-    if not config.enabled or type(sender) ~= 'string' or type(message) ~= 'table' then return end
+    local speech = config.speech and rawget(_G, 'MicrochipSpeak')
+    if not config.enabled and not speech then return end
+    if type(sender) ~= 'string' or sender == '' or type(message) ~= 'table' then return end
     if type(message.text) ~= 'string' or message.to == 'notify' then return end
     if entry.Camera or entry.Location or (entry.Type and entry.Type ~= 'Chat') then return end
     local player = PlayerName()
     if player ~= '' and string.lower(sender) == string.lower(player) then return end
     local matched = Matching.Match(message.text, player, config.nicknames)
-    local requests = Requests.Detect(message.text)
+    -- Only live, visible chat from someone else. Stay silent until we can identify the local client.
+    local speak = speech and player ~= '' and not SessionIsReplay() and (config.speechMode == 'all'
+        or (config.speechMode == 'allies' and message.to == 'allies')
+        or (config.speechMode == 'mentions' and matched))
+    local requests = config.enabled and Requests.Detect(message.text)
     if requests and (message.Observer or not Requests.Eligible(entry.ArmyID, sender)) then requests = nil end
-    if not matched and not config.showAll and not requests then return end
+    local popup = config.enabled and (matched or config.showAll or requests)
+    if not popup and not speak then return end
     local now = GetSystemTimeSeconds()
     for key, seen in pairs(recent) do if now - seen > 2 then recent[key] = nil end end
     local key = sender .. '\0' .. tostring(message.Id or message.text) .. '\0' .. tostring(message.to)
     if recent[key] then return end
     recent[key] = now
+    if speak then
+        -- The same line can arrive a second time without its sim ID.
+        local spoken = 'speech\0' .. sender .. '\0' .. message.text .. '\0' .. tostring(message.to)
+        if not recent[spoken] then
+            recent[spoken] = now
+            local text = config.speakNames and (sender .. ' says, ' .. message.text) or message.text
+            speech(text, config.voice, config.volume, config.rate)
+        end
+    end
+    if not popup then return end
     FlushDue(now)
     if not batch then batch, deadline = {}, now + batchSeconds end
     table.insert(batch, {
@@ -77,6 +95,11 @@ function Start()
     timer.Width:Set(1); timer.Height:Set(1)
     timer.Left:Set(frame.Left); timer.Top:Set(frame.Top)
     timer:DisableHitTest()
+    local onDestroy = timer.OnDestroy
+    timer.OnDestroy = function(self)
+        if rawget(_G, 'MicrochipStopSpeech') then MicrochipStopSpeech() end
+        if onDestroy then onDestroy(self) end
+    end
     timer:SetNeedsFrameUpdate(true)
     timer.OnFrame = function()
         local config = Settings()
