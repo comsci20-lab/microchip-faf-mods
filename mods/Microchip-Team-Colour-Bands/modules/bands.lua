@@ -35,6 +35,24 @@ local function Pick(list, n)
     return out
 end
 
+-- Mix with white or black to reach a common perceived brightness per side.
+-- Using the same blend for all three channels preserves the original hue.
+local function TeamShade(colour, friendly)
+    local rgb = string.sub(colour or '', -6)
+    if not string.find(rgb, '^%x%x%x%x%x%x$') then rgb = '808080' end
+    local r = tonumber(string.sub(rgb, 1, 2), 16)
+    local g = tonumber(string.sub(rgb, 3, 4), 16)
+    local b = tonumber(string.sub(rgb, 5, 6), 16)
+    local brightness = 0.299 * r + 0.587 * g + 0.114 * b
+    local target = friendly and 190 or 80
+    local endpoint = brightness < target and 255 or 0
+    local blend = (target - brightness) / (endpoint - brightness)
+    local function Channel(value)
+        return math.floor(value + (endpoint - value) * blend + 0.5)
+    end
+    return string.format('ff%02x%02x%02x', Channel(r), Channel(g), Channel(b))
+end
+
 -- Returns armyIndex -> 'aarrggbb' for every army.
 function Calculate()
     local s = Settings()
@@ -43,9 +61,11 @@ function Calculate()
     local allies, enemies, result = {}, {}, {}
     for index, army in armies do
         if index == focus then
-            result[index] = s.keepBlue and Player or Allies[1]
+            result[index] = s.lightDark and TeamShade(army.color, true) or (s.keepBlue and Player or Allies[1])
         elseif army.civilian or (focus > 0 and IsNeutral(focus, index)) then
             result[index] = Neutral
+        elseif s.lightDark then
+            result[index] = TeamShade(army.color, focus > 0 and IsAlly(focus, index))
         elseif focus > 0 and IsAlly(focus, index) then
             table.insert(allies, index)
         else

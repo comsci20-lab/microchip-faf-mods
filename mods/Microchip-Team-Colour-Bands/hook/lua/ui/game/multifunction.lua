@@ -37,15 +37,21 @@ local function OpenBandsMenu(btn)
     local s = Bands.Settings()
     bandsMenu = Bitmap(GetFrame(0))
     bandsMenu:SetSolidColor('ee111518')
-    bandsMenu.Width:Set(LayoutHelpers.ScaleNumber(230)); bandsMenu.Height:Set(LayoutHelpers.ScaleNumber(100))
+    bandsMenu.Width:Set(LayoutHelpers.ScaleNumber(270)); bandsMenu.Height:Set(LayoutHelpers.ScaleNumber(s.lightDark and 78 or 122))
     bandsMenu.Depth:Set(GetFrame(0):GetTopmostDepth() + 5)
     LayoutHelpers.Below(bandsMenu, btn, 4)
     local options = {
         {key = 'autoEnable', text = function() return (s.autoEnable and '[x] ' or '[ ] ') .. 'Turn on at game start' end},
+        {key = 'lightDark', text = function() return s.lightDark and 'Colours: light allies / dark enemies' or 'Colours: green allies / red enemies' end},
         {key = 'keepBlue', text = function() return (s.keepBlue and '[x] ' or '[ ] ') .. 'Keep me blue' end},
         {key = 'order', text = function() return 'Order: ' .. (s.order == 'name' and 'by name' or 'by slot') end},
         {key = 'close', text = function() return 'Close' end},
     }
+    if s.lightDark then
+        -- Blue override and shade ordering only apply to the green/red palette.
+        table.remove(options, 4)
+        table.remove(options, 3)
+    end
     for i, option in options do
         local item = UIUtil.CreateText(bandsMenu, option.text(), 13, UIUtil.bodyFont)
         LayoutHelpers.AtLeftTopIn(item, bandsMenu, 8, 6 + (i - 1) * 22)
@@ -59,7 +65,8 @@ local function OpenBandsMenu(btn)
                 if key == 'order' then s.order = s.order == 'name' and 'slot' or 'name'
                 else s[key] = not s[key] end
                 Bands.SaveSettings(s)
-                self:SetText(self.option.text())
+                if key == 'lightDark' then OpenBandsMenu(btn)
+                else self:SetText(self.option.text()) end
                 if Bands.IsActive() then BandsEnable(true) end
             end
             return true
@@ -75,7 +82,7 @@ do
     end
     table.insert(buttons.overlays, position, {
         tooltip = {text = 'Team colour bands',
-            body = 'Every ally a different green, every enemy a different red. Right-click for settings.'},
+            body = 'Right-click to choose green/red bands or keep player colours with light allies and dark enemies.'},
         bitmap = 'team-color',
         id = 'microchip_bands',
         disableInReplay = true,
