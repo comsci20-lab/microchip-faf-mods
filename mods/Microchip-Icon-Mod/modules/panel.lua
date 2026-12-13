@@ -43,7 +43,7 @@ function Open(parent)
     window = popup
     local closed = popup.OnClosed
     popup.OnClosed = function(self) window = nil; closed(self) end
-    Text(content, 'Microchip Icon Mod', 24, 20, 12, 'ffb8e5e9')
+    Text(content, 'microchipIconMod', 24, 20, 12, 'ffb8e5e9')
     Text(content, '100% = current mod size. Apply changes live during the match.', 14, 20, 48)
     Text(content, 'Enter a whole percentage from 25 to 400.', 13, 20, 70, 'ffb0bac6')
     Text(content, 'Search', 14, 20, 105)

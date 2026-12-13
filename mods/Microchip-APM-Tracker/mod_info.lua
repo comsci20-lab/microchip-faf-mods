@@ -1,9 +1,9 @@
-name = 'Microchip APM Tracker'
+name = 'microchipApmTracker'
 uid = '6886230a-18a9-4299-84ec-06f15744b4ec'
 version = 2
 icon = "/mods/Microchip-APM-Tracker/icon.png"
 description = [[
-Track orders per minute on the classic scoreboard for yourself and other players using the mod.
+See your orders per minute and those of other tracker users on the classic scoreboard.
 
 Features
 - Counts orders over the last 60 seconds of game time. A group order counts once.

@@ -8,16 +8,16 @@ import zipfile
 
 # tag prefix: installation folder, release title, requirements
 MODS = {
-    'chat-mention': ('Microchip-Chat-Mention', 'Microchip chat toaster', 'Current FAF and UI Mod Tools for the options screen.'),
-    'client-test': ('Microchip-Client-Test', 'Microchip Client Test Recorder', 'Diagnostic recorder; updated Microchip x64 engine for additional network metrics.'),
-    'enemy-unit-alert': ('Microchip-Enemy-Unit-Alert', 'Microchip Enemy Unit Alert', 'Unranked games only. All players need the same version installed. Install UI Mod Tools to configure your alerts.'),
-    'economy-alerts': ('Microchip-Economy-Middle-Alerts', 'Microchip Economy Middle Alerts', 'FAF UI only. Keep EconomyMiddle and ReUI.Economy enabled for the centred layout.'),
-    'eco-sharing': ('Microchip-Eco-Sharing', 'Microchip Eco Sharing', 'Unranked games only. All players need this simulation mod installed. Allied economy data must be available for automatic sharing.'),
-    'logo-stamps': ('Microchip-Evil-Stamp', 'Microchip Logo Stamps', 'FAF with painting enabled in Interface options. Ctrl+Shift+L opens the picker.'),
-    'connectivity': ('Microchip-F11-Lag-Connectivity-Screen', 'Microchop advanced F11', 'Updated Microchip x64 engine for wait metrics; classic engines show unavailable timing.'),
-    'icon-mod': ('Microchip-Icon-Mod', 'Microchip Icon Mod', 'Updated Microchip x64 engine for live icon scaling; UI Mod Tools for options. Original icon credits remain in mod_info.lua.'),
-    'offline-chat': ('Microchip-Offline-Chat', 'Microchip Offline Chat Translation', 'Compatible Microchip x64 engine, separately installed offline translator and language packs. This ZIP contains the UI mod only.'),
-    'team-colours': ('Microchip-Team-Colour-Bands', 'Microchip Team Colour Bands', 'FAF. Display-only colour changes.'),
+    'chat-mention': ('Microchip-Chat-Mention', 'microchipChatToaster', 'Current FAF and UI Mod Tools for the options screen.'),
+    'client-test': ('Microchip-Client-Test', 'microchipLocalClientTestRecorder', 'Diagnostic recorder; updated Microchip x64 engine for additional network metrics.'),
+    'enemy-unit-alert': ('Microchip-Enemy-Unit-Alert', 'microchipEnemyUnitAlert', 'Unranked games only. All players need the same version installed. Install UI Mod Tools to configure your alerts.'),
+    'economy-alerts': ('Microchip-Economy-Middle-Alerts', 'microchipEconomyMiddleAlerts', 'FAF UI only. Keep EconomyMiddle and ReUI.Economy enabled for the centred layout.'),
+    'eco-sharing': ('Microchip-Eco-Sharing', 'microchipEcoSharing', 'Unranked games only. All players need this simulation mod installed. Allied economy data must be available for automatic sharing.'),
+    'logo-stamps': ('Microchip-Evil-Stamp', 'microchipLogoStamps', 'FAF with painting enabled in Interface options. Ctrl+Shift+L opens the picker.'),
+    'connectivity': ('Microchip-F11-Lag-Connectivity-Screen', 'microchipAdvancedF11', 'Updated Microchip x64 engine for wait metrics; classic engines show unavailable timing.'),
+    'icon-mod': ('Microchip-Icon-Mod', 'microchipIconMod', 'Updated Microchip x64 engine for live icon scaling; UI Mod Tools for options. Original icon credits remain in mod_info.lua.'),
+    'offline-chat': ('Microchip-Offline-Chat', 'microchipOfflineChatTranslation', 'Compatible Microchip x64 engine, separately installed offline translator and language packs. This ZIP contains the UI mod only.'),
+    'team-colours': ('Microchip-Team-Colour-Bands', 'microchipTeamColourBands', 'FAF. Display-only colour changes.'),
 }
 EXTENSIONS = {'.lua', '.dds', '.png', '.ico', '.jpg', '.jpeg', '.wav', '.ogg', '.mp3', '.md', '.txt', '.json', '.bmp', '.tga', '.bp', '.ttf', '.otf'}
 

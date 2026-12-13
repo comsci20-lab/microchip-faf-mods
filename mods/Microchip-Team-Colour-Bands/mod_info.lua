@@ -1,8 +1,8 @@
-name = 'Microchip Team Colour Bands'
+name = 'microchipTeamColourBands'
 uid = '6b2f4d0e-91a3-4c57-8e2b-3c7a19d5e0b4'
 version = 6
 description = [[
-Tell allies and enemies apart on the battlefield, scoreboard, chat and F11 screen.
+Distinguish allies from enemies on the battlefield, scoreboard, chat and F11 screen.
 
 Features
 - Use green shades for allies and red shades for enemies.

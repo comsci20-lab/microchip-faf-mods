@@ -10,15 +10,15 @@ Existing releases are never replaced. These releases do not change the global La
 
 | Mod | Tag prefix | Installation folder |
 |---|---|---|
-| Chat Mention | `chat-mention-v` | `Microchip-Chat-Mention` |
-| Client Test Recorder | `client-test-v` | `Microchip-Client-Test` |
-| Economy Middle Alerts | `economy-alerts-v` | `Microchip-Economy-Middle-Alerts` |
-| Eco Sharing | `eco-sharing-v` | `Microchip-Eco-Sharing` |
-| Logo Stamps | `logo-stamps-v` | `Microchip-Evil-Stamp` |
-| F11 Connectivity | `connectivity-v` | `Microchip-F11-Lag-Connectivity-Screen` |
-| Icon Mod | `icon-mod-v` | `Microchip-Icon-Mod` |
-| Offline Chat | `offline-chat-v` | `Microchip-Offline-Chat` |
-| Team Colour Bands | `team-colours-v` | `Microchip-Team-Colour-Bands` |
+| microchipChatToaster | `chat-mention-v` | `Microchip-Chat-Mention` |
+| microchipLocalClientTestRecorder | `client-test-v` | `Microchip-Client-Test` |
+| microchipEconomyMiddleAlerts | `economy-alerts-v` | `Microchip-Economy-Middle-Alerts` |
+| microchipEcoSharing | `eco-sharing-v` | `Microchip-Eco-Sharing` |
+| microchipLogoStamps | `logo-stamps-v` | `Microchip-Evil-Stamp` |
+| microchipAdvancedF11 | `connectivity-v` | `Microchip-F11-Lag-Connectivity-Screen` |
+| microchipIconMod | `icon-mod-v` | `Microchip-Icon-Mod` |
+| microchipOfflineChatTranslation | `offline-chat-v` | `Microchip-Offline-Chat` |
+| microchipTeamColourBands | `team-colours-v` | `Microchip-Team-Colour-Bands` |
 
 Example, if the committed Eco Sharing version is 4:
 

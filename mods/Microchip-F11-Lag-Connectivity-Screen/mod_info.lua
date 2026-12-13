@@ -1,8 +1,8 @@
-name = 'Microchop advanced F11'
+name = 'microchipAdvancedF11'
 uid = 'c1a64e93-148b-4ac3-9152-308879f11401'
 version = 11
 description = [[
-Open F11 to see which connections have kept your game waiting the longest.
+Press F11 to see which connections have kept your game waiting the longest.
 
 Features
 - Rank connected players by total time your game waited for them. Disconnected players appear last.

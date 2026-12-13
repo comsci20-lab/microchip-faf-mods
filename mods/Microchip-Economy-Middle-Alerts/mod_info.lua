@@ -1,9 +1,9 @@
-name = 'Microchip Economy Middle Alerts'
+name = 'microchipEconomyMiddleAlerts'
 uid = '87ab3250-87d0-4c2a-a324-a655a67a5672'
 version = 1
 icon = "/mods/Microchip-Economy-Middle-Alerts/icon.png"
 description = [[
-Hear one chime for low mass or two beeps for low energy when storage drops to 10%.
+Hear a single chime for low mass or two beeps for low energy when storage drops to 10%.
 
 Features
 - Plays one chime when mass reaches 10% storage.

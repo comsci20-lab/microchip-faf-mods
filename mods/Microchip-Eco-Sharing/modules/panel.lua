@@ -82,7 +82,7 @@ function Toggle()
     local closed=popup.OnClosed
     popup.OnClosed=function(self) window=false; closed(self) end
     Art(content,'logo',36,29,78,68):DisableHitTest()
-    Text(content,'Microchip Eco Sharing',29,126,33,lime,true)
+    Text(content,'microchipEcoSharing',29,126,33,lime,true)
     Text(content,'Share surplus above your reserves when a selected ally runs empty.',15,127,77)
     Button(content,'X',866,34,38,function() popup:Close() end,38)
 

@@ -6,18 +6,18 @@ Standalone mods for Forged Alliance Forever, by Microchip.
 
 | Icon | Mod | Folder | Requirements / purpose |
 |---|---|---|---|
-| <img src="mods/Microchip-APM-Tracker/icon.png" width="56" alt=""> | APM Tracker | `Microchip-APM-Tracker` | UI-only rolling unit-order APM for you and other tracker users on the classic scoreboard. |
-| <img src="mods/Microchip-Chat-Mention/icon.png" width="56" alt=""> | Microchip chat toaster | `Microchip-Chat-Mention` | Chat mention popups; UI Mod Tools for options |
-| <img src="mods/Microchip-Client-Test/icon.png" width="56" alt=""> | Client Test Recorder | `Microchip-Client-Test` | Passive local diagnostics; extra metrics need the updated engine |
-| <img src="mods/Microchip-Economy-Middle-Alerts/icon.png" width="56" alt=""> | Economy Middle Alerts | `Microchip-Economy-Middle-Alerts` | Audible mass and energy warnings for EconomyMiddle or the default UI |
-| <img src="mods/Microchip-Eco-Sharing/icon.png" width="56" alt=""> | Eco Sharing | `Microchip-Eco-Sharing` | Unranked games only. The host enables this simulation mod in the lobby to allow surplus sharing with allies. |
-| <img src="mods/Microchip-Lobby-Ready-Alert/icon.png" width="56" alt=""> | Lobby Ready Alert | `Microchip-Lobby-Ready-Alert` | Beeps every two seconds when you're the last seated human to ready up |
-| <img src="mods/Microchip-Evil-Stamp/icon.png" width="56" alt=""> | Logo Stamps | `Microchip-Evil-Stamp` | Ctrl+Shift+L: MC Chip or Drunk Husky; painting enabled |
-| <img src="mods/Microchip-F11-Lag-Connectivity-Screen/icon.png" width="56" alt=""> | Microchop advanced F11 | `Microchip-F11-Lag-Connectivity-Screen` | Sorted by total wait; optional "who is lagging?" chat bot (UI Mod Tools); wait metrics require the updated engine |
-| <img src="mods/Microchip-Icon-Mod/icon.png" width="56" alt=""> | Icon Mod | `Microchip-Icon-Mod` | Live icon scaling requires the updated engine and UI Mod Tools |
-| <img src="mods/Microchip-Offline-Chat/icon.png" width="56" alt=""> | Offline Chat | `Microchip-Offline-Chat` | Compatible engine plus separately installed translator and language packs |
-| <img src="mods/Microchip-Enemy-Unit-Alert/icon.png" width="56" alt=""> | Enemy Unit Alert | `Microchip-Enemy-Unit-Alert` | Toggle alerts for selected enemies in shared team vision and choose map markers, F7 pings or allied chat in UI Mods Options. Unranked games only. Enable this simulation mod in the lobby. |
-| <img src="mods/Microchip-Team-Colour-Bands/icon.png" width="56" alt=""> | Team Colour Bands | `Microchip-Team-Colour-Bands` | Display-only team colours |
+| <img src="mods/Microchip-APM-Tracker/icon.png" width="56" alt=""> | microchipApmTracker | `Microchip-APM-Tracker` | UI-only rolling unit-order APM for you and other tracker users on the classic scoreboard. |
+| <img src="mods/Microchip-Chat-Mention/icon.png" width="56" alt=""> | microchipChatToaster | `Microchip-Chat-Mention` | Chat mention popups; UI Mod Tools for options |
+| <img src="mods/Microchip-Client-Test/icon.png" width="56" alt=""> | microchipLocalClientTestRecorder | `Microchip-Client-Test` | Passive local diagnostics; extra metrics need the updated engine |
+| <img src="mods/Microchip-Economy-Middle-Alerts/icon.png" width="56" alt=""> | microchipEconomyMiddleAlerts | `Microchip-Economy-Middle-Alerts` | Audible mass and energy warnings for EconomyMiddle or the default UI |
+| <img src="mods/Microchip-Eco-Sharing/icon.png" width="56" alt=""> | microchipEcoSharing | `Microchip-Eco-Sharing` | Unranked games only. The host enables this simulation mod in the lobby to allow surplus sharing with allies. |
+| <img src="mods/Microchip-Lobby-Ready-Alert/icon.png" width="56" alt=""> | microchipLobbyReadyAlert | `Microchip-Lobby-Ready-Alert` | Beeps every two seconds when you're the last seated human to ready up |
+| <img src="mods/Microchip-Evil-Stamp/icon.png" width="56" alt=""> | microchipLogoStamps | `Microchip-Evil-Stamp` | Ctrl+Shift+L: MC Chip or Drunk Husky; painting enabled |
+| <img src="mods/Microchip-F11-Lag-Connectivity-Screen/icon.png" width="56" alt=""> | microchipAdvancedF11 | `Microchip-F11-Lag-Connectivity-Screen` | Sorted by total wait; optional "who is lagging?" chat bot (UI Mod Tools); wait metrics require the updated engine |
+| <img src="mods/Microchip-Icon-Mod/icon.png" width="56" alt=""> | microchipIconMod | `Microchip-Icon-Mod` | Live icon scaling requires the updated engine and UI Mod Tools |
+| <img src="mods/Microchip-Offline-Chat/icon.png" width="56" alt=""> | microchipOfflineChatTranslation | `Microchip-Offline-Chat` | Compatible engine plus separately installed translator and language packs |
+| <img src="mods/Microchip-Enemy-Unit-Alert/icon.png" width="56" alt=""> | microchipEnemyUnitAlert | `Microchip-Enemy-Unit-Alert` | Toggle alerts for selected enemies in shared team vision and choose map markers, F7 pings or allied chat in UI Mods Options. Unranked games only. Enable this simulation mod in the lobby. |
+| <img src="mods/Microchip-Team-Colour-Bands/icon.png" width="56" alt=""> | microchipTeamColourBands | `Microchip-Team-Colour-Bands` | Display-only team colours |
 
 ## Install or update
 

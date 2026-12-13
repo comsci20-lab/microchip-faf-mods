@@ -37,7 +37,7 @@ function Open(parent)
         return b
     end
     local config = Mention.Settings()
-    Text('Microchip chat toaster', 24, 22, 15, 'ff59e0cf')
+    Text('microchipChatToaster', 24, 22, 15, 'ff59e0cf')
     Text('Player name is detected automatically. Nicknames are additional matches.', 13, 22, 53)
     Text('Your player name: ' .. (Mention.PlayerName() ~= '' and Mention.PlayerName() or '(available in game)'), 14, 22, 83)
     Text('Nicknames (separate with commas)', 15, 22, 120)

@@ -1,4 +1,4 @@
-name='Microchip Local Client Test Recorder'
+name='microchipLocalClientTestRecorder'
 uid='203f10b8-4547-4ae7-9483-77fa4c1cdb20'
 version=2
 author='Microchip'
@@ -6,7 +6,7 @@ ui_only=true
 exclusive=false
 selectable=true
 description = [[
-Record connection data in your local game log to help investigate multiplayer slowdowns.
+Save connection data to your local game log to help investigate multiplayer slowdowns.
 
 Features
 - Samples live multiplayer sessions every two seconds. Skips replays.

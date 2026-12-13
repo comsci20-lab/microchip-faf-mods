@@ -1,8 +1,8 @@
-name = 'Microchip chat toaster'
+name = 'microchipChatToaster'
 uid = '735e3254-ea09-47af-9340-4b98ff696f41'
 version = 12
 description = [[
-See mentions in red below your main game controls and send resources directly from a teammate's chat request.
+See chat mentions in red below your main game controls and send resources directly from a teammate's chat request.
 
 Features
 - Show all incoming chat or focus on mentions and ally requests.

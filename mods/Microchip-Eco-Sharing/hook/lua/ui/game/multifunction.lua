@@ -4,7 +4,7 @@ for i, data in ipairs(buttons.overlays) do
 end
 table.insert(buttons.overlays,ecoPosition, {
     id='microchip_eco_sharing', bitmap='economy', button=true, disableInReplay=true,
-    tooltip={text='Microchip Eco Sharing',body='Share surplus above your reserves. Choose allies and Equal or Rank priority.'},
+    tooltip={text='microchipEcoSharing',body='Share surplus above your reserves. Choose allies and Equal or Rank priority.'},
     OnClick=function() import('/mods/Microchip-Eco-Sharing/modules/panel.lua').Toggle() end,
 })
 

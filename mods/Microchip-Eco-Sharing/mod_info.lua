@@ -1,8 +1,8 @@
-name = 'Microchip Eco Sharing'
+name = 'microchipEcoSharing'
 uid = 'c407ac64-761c-43c6-8479-39932eed28f2'
 version = 6
 description = [[
-Automatically share spare mass and energy with teammates who have run out. Available in unranked games only.
+Automatically share surplus mass and energy with teammates who have run out. Available in unranked games only.
 
 Features
 - Keep separate reserves for mass and energy. Defaults are 60% mass and 75% energy.

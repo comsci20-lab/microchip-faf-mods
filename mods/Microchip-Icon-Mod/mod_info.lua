@@ -1,9 +1,9 @@
-name = "Microchip Icon Mod"
+name = "microchipIconMod"
 uid = "58dd831a-c322-4fca-a6c6-37a5d14f1fba"
 version = 4
 
 description = [[
-Spot strategic bombers and air scouts more easily and adjust unit icons to suit your screen.
+Make strategic bombers and air scouts easier to spot and adjust unit icons to suit your screen.
 
 Features
 - Doubles the width and height of strategic bomber icons.
