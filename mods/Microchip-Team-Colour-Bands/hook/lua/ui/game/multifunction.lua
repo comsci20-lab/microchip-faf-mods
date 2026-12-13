@@ -96,6 +96,30 @@ do
     })
 end
 
+-- FAF's fixed-width frame misses the last dropdown when we add a button.
+local bandsOriginalSetLayout = SetLayout
+function SetLayout(layout)
+    bandsOriginalSetLayout(layout)
+    local bg = controls.bg
+    local overlays = controls.overlayBtns
+    local ping = controls.pingBtns[table.getn(controls.pingBtns)]
+    if not (bg and bg.panel and overlays[1]) then return end
+
+    bg.panel.Width:Set(function()
+        local right = ping and ping.Right() or overlays[1].Right()
+        for _, button in ipairs(overlays) do
+            right = math.max(right, button.Right())
+            if button.dropout then right = math.max(right, button.dropout.Right()) end
+        end
+        return right - bg.panel.Left() + LayoutHelpers.ScaleNumber(14)
+    end)
+    bg.Width:Set(bg.panel.Width)
+    if controls.collapseArrow:IsChecked() then
+        -- Capture the width before moving the frame, since button positions depend on Left.
+        bg.Left:Set(savedParent.Left() - bg.Width() - LayoutHelpers.ScaleNumber(10))
+    end
+end
+
 -- Green/red stripes over the borrowed icon so it is distinguishable from FAF's button.
 local bandsOriginalCreate = Create
 function Create(parent)
