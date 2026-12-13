@@ -1,7 +1,20 @@
 name = 'Microchop advanced F11'
 uid = 'c1a64e93-148b-4ac3-9152-308879f11401'
 version = 11
-description = 'Ranks peers by measured waiting time, with whole-game cumulative and average wait, longest wait, ping and the max sim speed of each player (slowest highlighted) in F11. Accurate timing requires the custom faf-re engine; classic engines show unavailable wait metrics. Optional chat bot answers "who is lagging?" with the top lagger (UI Mods Options).'
+description = [[
+Open F11 to see which connections have kept your game waiting the longest.
+
+Features
+- Rank connected players by total time your game waited for them. Disconnected players appear last.
+- Compare recent wait percentage, longest wait, total and average wait, and current ping.
+- See each player's maximum simulation speed with the slowest highlighted.
+- Optionally reply to 'who is lagging?' in chat with the top result.
+
+Configuration
+Press F11 to open or close Connectivity. Enable the chat bot in UI Mods Options. Wait measurements require a compatible faf-re engine. Classic engines show them as unavailable.
+
+Mod Type
+UI only. Other players do not need to install this mod.]]
 author = 'Microchip'
 exclusive = false
 ui_only = true
