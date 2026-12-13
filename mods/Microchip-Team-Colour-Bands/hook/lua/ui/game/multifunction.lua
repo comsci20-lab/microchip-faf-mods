@@ -102,7 +102,7 @@ function Create(parent)
     bandsOriginalCreate(parent)
     local btn = GetButton('microchip_bands')
     if not btn then return end
-    local stripes = {'ffccffb3', 'ff66d94a', 'ff1f8020', 'ffff7a6b', 'ffe01010', 'ff800808'}
+    local stripes = {Bands.Allies[1], Bands.Allies[3], Bands.Allies[2], Bands.Enemies[1], Bands.Enemies[5], Bands.Enemies[2]}
     for i, colour in stripes do
         local stripe = Bitmap(btn)
         stripe:SetSolidColor(colour)

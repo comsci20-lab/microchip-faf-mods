@@ -1,8 +1,8 @@
 -- Local display only: shades are applied on this PC and never sent to other players.
 local Prefs = import('/lua/user/prefs.lua')
 
-Allies = {'ffccffb3', 'ff99f07a', 'ff66d94a', 'ff3fbf2f', 'ff2ea02a', 'ff1f8020', 'ff3dd9a0', 'ff145c14'}
-Enemies = {'ffffb3a8', 'ffff7a6b', 'ffff3d3d', 'ffe01010', 'ffb00c0c', 'ff800808', 'ffff4fa0', 'ff5a0505'}
+Allies = {'ffbaffbc', 'ff008759', 'ff65f000', 'ff00efac', 'ff72a020', 'ff19bc42', 'ffe0ff65', 'ff166623'}
+Enemies = {'ffffb6bb', 'ffb40029', 'ffff702e', 'ffff4199', 'ffff1515', 'ff8a345e', 'ffff887b', 'ffc9490e'}
 Player = 'ff436eee'
 Neutral = 'ffdeb887'
 
@@ -80,7 +80,7 @@ function Calculate()
         else table.sort(list) end
     end
     Sort(allies); Sort(enemies)
-    for n, index in allies do result[index] = Pick(Allies, n) end
+    for n, index in allies do result[index] = Pick(Allies, s.keepBlue and n or n + 1) end
     for n, index in enemies do result[index] = Pick(Enemies, n) end
     return result
 end
