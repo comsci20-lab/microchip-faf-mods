@@ -2,4 +2,4 @@
 
 Copy the `Microchip-Lobby-Ready-Alert` folder to your FAF user `mods` directory, enable the mod in FAF, and open a new multiplayer lobby. Use a Windows faf-re build that includes the lobby ready alert hook and `SC_FlashGameWindow` command.
 
-When every seated human player except you is Ready (and there is at least one), and they stay Ready for a second, the game plays an incoming-transmission sound and flashes the Windows title bar and taskbar button. Your own Ready box, empty slots, AI and observers are ignored. The alert fires once each time the others become ready.
+When you are the last seated human to ready up, the game waits one second, flashes the Windows title bar and taskbar button once, and plays the incoming-transmission sound. The sound repeats every two seconds until you ready up, another player unreadies, you switch to observer or the lobby closes. At least one other human must be seated. AI, observers and empty slots do not count.

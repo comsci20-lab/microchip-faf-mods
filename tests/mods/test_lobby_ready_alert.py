@@ -24,10 +24,26 @@ class ReadyAlertTests(unittest.TestCase):
                                     for i, (o, h, r) in enumerate(players)})
         return self.lua.eval('function(rows) return {pairs = function(self) return pairs(rows) end} end')(rows)
 
-    def test_others_ready_ignores_me(self):
+    def test_only_the_last_unready_player_gets_reminders(self):
         ready = self.lua.globals().OthersReady
         self.assertTrue(ready(self.lobby(('me', True, False), ('a', True, True)), 'me'))
         self.assertFalse(ready(self.lobby(('me', True, True), ('a', True, False)), 'me'))
+        self.assertFalse(ready(self.lobby(('me', True, True), ('a', True, True)), 'me'))
+        self.assertFalse(ready(self.lobby(('a', True, True)), 'me'))
+        self.assertFalse(ready(self.lobby(('a', True, True)), None))
+
+    def test_beeps_every_two_seconds_until_i_ready_up(self):
+        waiting = self.lobby((1, True, False), (2, True, True), (3, False, False))
+        ready = self.lobby((1, True, True), (2, True, True))
+        def players():
+            if self.now >= 10:
+                return None
+            return waiting if self.now < 6 else ready
+        g = self.lua.globals()
+        g.PlaySound = lambda sound: self.events.append(self.now)
+        g.WaitSeconds = lambda seconds: setattr(self, 'now', self.now + seconds)
+        g.WatchLobby(players, lambda: '1')
+        self.assertEqual(self.events, ['SC_FlashGameWindow', 1, 3, 5])
 
     def test_needs_another_human(self):
         ready = self.lua.globals().OthersReady

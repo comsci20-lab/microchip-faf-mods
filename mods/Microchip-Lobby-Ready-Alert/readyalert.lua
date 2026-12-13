@@ -1,39 +1,45 @@
--- True when every seated human except you is Ready and there is at least one such player.
--- localID is your OwnerID; with no localID (older faf-re hook) every human must be Ready.
+-- Only a seated player who is holding up another human needs a reminder.
 function OthersReady(players, localID)
-    local others = 0
+    if localID == nil then return false end
+    local seated, others = false, false
     for _, player in players:pairs() do
-        if player.Human and (localID == nil or tostring(player.OwnerID) ~= tostring(localID)) then
-            if not player.Ready then
+        if player.Human then
+            if tostring(player.OwnerID) == tostring(localID) then
+                if player.Ready then return false end
+                seated = true
+            elseif not player.Ready then
                 return false
+            else
+                others = true
             end
-            others = others + 1
         end
     end
-    return others > 0
+    return seated and others
 end
 
 -- getPlayers returns gameInfo.PlayerOptions (nil once the lobby closes); getLocalID your OwnerID.
--- Alerts once each time the others have stayed Ready for HOLD seconds, so a quick
--- ready/unready does not set it off.
+-- Ignore quick ready/unready changes. Flash once, then repeat only the sound.
 local HOLD = 1
+local REPEAT_SECONDS = 2
 function WatchLobby(getPlayers, getLocalID)
-    local alerted, readySince = false, nil
+    local nextBeep, flashed = nil, false
     local players = getPlayers()
     while players do
         -- FAF temporarily flattens PlayerOptions during launch.
-        if players.pairs then
-            local ready = OthersReady(players, getLocalID and getLocalID() or nil)
+        if players.pairs and getLocalID and OthersReady(players, getLocalID()) then
             local now = GetSystemTimeSeconds()
-            if not ready then
-                alerted, readySince = false, nil
-            elseif not readySince then
-                readySince = now
-            elseif not alerted and now - readySince >= HOLD then
-                alerted = true
-                ConExecute('SC_FlashGameWindow')
+            if not nextBeep then
+                nextBeep = now + HOLD
+            elseif now >= nextBeep then
+                if not flashed then
+                    ConExecute('SC_FlashGameWindow')
+                    flashed = true
+                end
                 PlaySound(Sound({Bank = 'Interface', Cue = 'UI_Comm_UEF_In'}))
+                nextBeep = now + REPEAT_SECONDS
             end
+        else
+            nextBeep, flashed = nil, false
         end
         WaitSeconds(0.25)
         players = getPlayers()
