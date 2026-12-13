@@ -18,9 +18,10 @@ class IconScaleTests(unittest.TestCase):
                 if string.find(path, 'catalog.lua', 1, true) then return {Icons=Icons} end
                 return {
                     GetFromCurrentProfile=function() return saved end,
-                    SetToCurrentProfile=function(key, value) saved=value; writes=writes+1 end
+                    SetToCurrentProfile=function(key, value) if noProfile then return end; saved=value; writes=writes+1 end
                 }
             end
+            function SavePreferences() disk = saved end
             function SetStrategicIconScales(value)
                 calls=calls+1; payload=value; return accepted
             end
@@ -35,6 +36,34 @@ class IconScaleTests(unittest.TestCase):
         self.assertEqual(self.lua.eval('saved.icon_bomber3_directfire'), 200)
         self.assertEqual(self.lua.eval("payload['/mods/Microchip-Icon-Mod/custom-strategic-icons/icon_bomber3_directfire']"), 200)
         self.assertEqual(self.lua.eval('saved.icon_fighter1_intel'), 100)
+
+    def test_applied_sizes_and_reset_survive_a_new_session(self):
+        for percent in (175, 100):
+            self.lua.execute(f'assert(Apply({{icon_bomber3_directfire={percent}}}, true))')
+            stored = dict(self.lua.globals().disk)
+            session = IconScaleTests()
+            session.setUp()
+            session.lua.globals().saved = session.lua.table_from(stored)
+            session.lua.execute('''
+                function OnFirstUpdate() ready = true end
+                function import(path) return {Apply=Apply, Load=Load} end
+                function WARN(msg) error(msg) end
+                local bind = SetStrategicIconScales
+                function SetStrategicIconScales(value) assert(ready); return bind(value) end
+            ''')
+            session.lua.execute((MOD / 'hook/lua/ui/game/gamemain.lua').read_text())
+            session.lua.execute('OnFirstUpdate()')
+            self.assertEqual(session.lua.eval('calls'), 1)
+            self.assertEqual(session.lua.eval('writes'), 0)
+            self.assertIsNone(session.lua.globals().disk)
+            key = '/mods/Microchip-Icon-Mod/custom-strategic-icons/icon_bomber3_directfire'
+            self.assertEqual(session.lua.globals().payload[key], None if percent == 100 else percent)
+
+    def test_failed_save_does_not_claim_success(self):
+        self.lua.execute('function SavePreferences() error("write failed") end; ok=Apply(Load(),true)')
+        self.assertFalse(self.lua.globals().ok)
+        self.lua.execute('noProfile=true; saved=nil; function SavePreferences() end; ok=Apply(Load(),true)')
+        self.assertFalse(self.lua.globals().ok)
 
     def test_invalid_edits_cannot_partially_apply_or_save(self):
         for value in ('', 'abc', '0', '401', '12.5', '-1', 'nan'):

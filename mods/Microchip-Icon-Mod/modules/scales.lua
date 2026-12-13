@@ -42,6 +42,20 @@ function Apply(draft, save)
     end
     local ok, applied = pcall(binding, payload)
     if not ok or not applied then return false, 'Could not apply icon sizes. Settings have not been saved.' end
-    if save then Prefs.SetToCurrentProfile(preference, clean) end
+    if not save then return true end
+
+    -- SetToCurrentProfile only updates the in-memory profile. Flush on Apply,
+    -- including explicit resets, rather than waiting for a clean game exit.
+    local success, saved = pcall(function()
+        Prefs.SetToCurrentProfile(preference, clean)
+        local stored = Prefs.GetFromCurrentProfile(preference)
+        if type(stored) ~= 'table' then return end
+        for key, value in pairs(clean) do
+            if stored[key] ~= value then return end
+        end
+        SavePreferences()
+        return true
+    end)
+    if not success or not saved then return false, 'Applied live, but could not save. Try Apply again.' end
     return true, 'Applied live. Sizes saved for future games.'
 end

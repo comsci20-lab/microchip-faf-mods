@@ -1,6 +1,6 @@
 name = "Microchip Icon Mod"
 uid = "58dd831a-c322-4fca-a6c6-37a5d14f1fba"
-version = 3
+version = 4
 
 description = [[
 Spot strategic bombers and air scouts more easily and adjust unit icons to suit your screen.
@@ -10,9 +10,10 @@ Features
 - Adds outward lines to all three points of the air scout triangle.
 - Includes Caliber's full icon set with 150% icons for other units, designed for 1440p and higher.
 - Adjust individual icons from 25% to 400% of their mod size. Apply changes live.
+- Save sizes to your player profile and restore them automatically each game.
 
 Configuration
-Use this instead of Calibers Complete Icons Mod. Open UI Mods Options > Microchip Icon Mod and click Apply. Live scaling requires the updated Microchip engine and UI Mod Tools.
+Use this instead of Calibers Complete Icons Mod. Open UI Mods Options > Microchip Icon Mod and click Apply to save. To restore the original sizes, click Reset Defaults and then Apply. Live scaling requires the updated Microchip engine and UI Mod Tools.
 
 Mod Type
 UI only. Other players do not need to install this mod.
