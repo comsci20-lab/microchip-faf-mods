@@ -2,7 +2,7 @@
 local Prefs = import('/lua/user/prefs.lua')
 
 Allies = {'ffbaffbc', 'ff008759', 'ff65f000', 'ff00efac', 'ff72a020', 'ff19bc42', 'ffe0ff65', 'ff166623'}
-Enemies = {'ffffb6bb', 'ffb40029', 'ffff702e', 'ffff4199', 'ffff1515', 'ff8a345e', 'ffff887b', 'ffc9490e'}
+Enemies = {'ffffb6bb', 'ffffbc00', 'ffff702e', 'ffff4199', 'ffff1515', 'ff8a345e', 'ffff887b', 'ffc9490e'}
 Player = 'ff436eee'
 Neutral = 'ffdeb887'
 
