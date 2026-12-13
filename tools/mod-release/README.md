@@ -12,6 +12,7 @@ Existing releases are never replaced. These releases do not change the global La
 |---|---|---|
 | Chat Mention | `chat-mention-v` | `Microchip-Chat-Mention` |
 | Client Test Recorder | `client-test-v` | `Microchip-Client-Test` |
+| Economy Middle Alerts | `economy-alerts-v` | `Microchip-Economy-Middle-Alerts` |
 | Eco Sharing | `eco-sharing-v` | `Microchip-Eco-Sharing` |
 | Logo Stamps | `logo-stamps-v` | `Microchip-Evil-Stamp` |
 | F11 Connectivity | `connectivity-v` | `Microchip-F11-Lag-Connectivity-Screen` |

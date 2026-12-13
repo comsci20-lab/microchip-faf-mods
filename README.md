@@ -9,6 +9,7 @@ Standalone mods for Forged Alliance Forever, by Microchip.
 | APM Tracker | `Microchip-APM-Tracker` | UI-only rolling unit-order APM for you and other tracker users on the classic scoreboard. |
 | Microchip chat toaster | `Microchip-Chat-Mention` | Chat mention popups; UI Mod Tools for options |
 | Client Test Recorder | `Microchip-Client-Test` | Passive local diagnostics; extra metrics need the updated engine |
+| Economy Middle Alerts | `Microchip-Economy-Middle-Alerts` | Audible mass and energy warnings for EconomyMiddle or the default UI |
 | Eco Sharing | `Microchip-Eco-Sharing` | Unranked games only. The host enables this simulation mod in the lobby to allow surplus sharing with allies. |
 | Lobby Ready Alert | `Microchip-Lobby-Ready-Alert` | Beeps every two seconds when you're the last seated human to ready up |
 | Logo Stamps | `Microchip-Evil-Stamp` | Ctrl+Shift+L: MC Chip or Drunk Husky; painting enabled |

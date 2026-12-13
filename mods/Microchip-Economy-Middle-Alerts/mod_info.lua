@@ -1,0 +1,9 @@
+name = 'Microchip Economy Middle Alerts'
+uid = '87ab3250-87d0-4c2a-a324-a655a67a5672'
+version = 1
+description = 'Adds sounds to your economy display. Mass gives one chime, energy gives two warning beeps at 10% storage. Recharges at 20%. Keep EconomyMiddle enabled for the centred layout.'
+author = 'Microchip'
+exclusive = false
+ui_only = true
+selectable = true
+enabled = true
