@@ -21,7 +21,7 @@ function Open(parent)
         text:SetColor(color or 'ffffffff'); L.AtLeftTopIn(text, panel, x, y); text:DisableHitTest()
         return text
     end
-    Text('Microchip F11 Lag Connectivity', 20, 22, 18)
+    Text('Microchop advanced F11', 20, 22, 18)
     local checked = LagBot.Enabled()
     local box = Bitmap(panel); box:SetSolidColor('ff263b4b')
     box.Width:Set(L.ScaleNumber(23)); box.Height:Set(L.ScaleNumber(23))

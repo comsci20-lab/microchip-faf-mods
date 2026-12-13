@@ -79,7 +79,7 @@ def backdrop():
     text(d,(860,518),'Atlas: moving tanks north',13)
     text(d,(860,542),'Rook: air ready in 30 seconds',13)
     d.rectangle((0,610,W,H),fill='#080f17')
-    text(d,(18,613),'MICROCHIP CHAT MENTION',10,CYAN,True)
+    text(d,(18,613),'MICROCHIP CHAT TOASTER',10,CYAN,True)
     text(d,(760,613),'UI MOCKUP  /  NOT CAPTURED GAMEPLAY',10,MUTED)
     return im
 
@@ -152,7 +152,7 @@ im=BASE.convert('RGBA')
 veil=Image.new('RGBA',im.size,(0,0,0,140));im=Image.alpha_composite(im,veil)
 d=ImageDraw.Draw(im)
 box(d,(250,76,870,544),'#0c1520','#3a5264')
-text(d,(272,91),'Microchip Chat Mention',24,CYAN,True)
+text(d,(272,91),'Microchip chat toaster',24,CYAN,True)
 text(d,(272,129),'Player name is automatic; nicknames are additional matches.',13,MUTED)
 text(d,(272,159),'Your player name: Microchip',14)
 text(d,(272,196),'Nicknames (separate with commas)',15)

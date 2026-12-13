@@ -7,12 +7,12 @@ Standalone mods for Forged Alliance Forever, by Microchip.
 | Mod | Folder | Requirements / purpose |
 |---|---|---|
 | APM Tracker | `Microchip-APM-Tracker` | UI-only rolling unit-order APM for you and other tracker users on the classic scoreboard. |
-| Chat Mention | `Microchip-Chat-Mention` | Chat mention popups; UI Mod Tools for options |
+| Microchip chat toaster | `Microchip-Chat-Mention` | Chat mention popups; UI Mod Tools for options |
 | Client Test Recorder | `Microchip-Client-Test` | Passive local diagnostics; extra metrics need the updated engine |
 | Eco Sharing | `Microchip-Eco-Sharing` | Unranked games only. The host enables this simulation mod in the lobby to allow surplus sharing with allies. |
 | Lobby Ready Alert | `Microchip-Lobby-Ready-Alert` | Alert when all lobby players are ready |
 | Logo Stamps | `Microchip-Evil-Stamp` | Ctrl+Shift+L: MC Chip or Drunk Husky; painting enabled |
-| F11 Connectivity | `Microchip-F11-Lag-Connectivity-Screen` | Sorted by total wait; optional "who is lagging?" chat bot (UI Mod Tools); wait metrics require the updated engine |
+| Microchop advanced F11 | `Microchip-F11-Lag-Connectivity-Screen` | Sorted by total wait; optional "who is lagging?" chat bot (UI Mod Tools); wait metrics require the updated engine |
 | Icon Mod | `Microchip-Icon-Mod` | Live icon scaling requires the updated engine and UI Mod Tools |
 | Offline Chat | `Microchip-Offline-Chat` | Compatible engine plus separately installed translator and language packs |
 | Enemy Unit Alert | `Microchip-Enemy-Unit-Alert` | Toggle alerts for selected enemies in shared team vision and choose map markers, F7 pings or allied chat in UI Mods Options. Unranked games only. Enable this simulation mod in the lobby. |

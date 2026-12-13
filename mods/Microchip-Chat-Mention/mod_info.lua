@@ -1,4 +1,4 @@
-name = 'Microchip Chat Mention'
+name = 'Microchip chat toaster'
 uid = '735e3254-ea09-47af-9340-4b98ff696f41'
 version = 11
 description = 'Shows chat mentions in red below your top HUD. Optionally shows all chat messages. Configurable nicknames, duration (10 seconds by default), text size and optional notification sound. Simulation mode creates local test mentions every 10 seconds. Configure in UI Mods Options or press Ctrl+Shift+M. Requires the current FAF ChatController.'

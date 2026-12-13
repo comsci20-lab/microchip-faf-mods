@@ -149,7 +149,7 @@ ShowNext = function()
     if playSound then
         -- An unavailable audio cue must not remove an otherwise valid popup.
         local ok, problem = pcall(function() PlaySound(Sound({Bank = 'Interface', Cue = 'UI_Comm_UEF_In'})) end)
-        if not ok then WARN('Microchip Chat Mention sound: ' .. tostring(problem)) end
+        if not ok then WARN('Microchip chat toaster sound: ' .. tostring(problem)) end
     end
 end
 
@@ -170,5 +170,5 @@ function PushBatch(messages)
     if not messages[1].showAll and table.getn(queue) >= 5 then table.remove(queue, 1) end
     table.insert(queue, messages)
     local ok, problem = pcall(ShowNext)
-    if not ok then Clear(); WARN('Microchip Chat Mention popup: ' .. tostring(problem)) end
+    if not ok then Clear(); WARN('Microchip chat toaster popup: ' .. tostring(problem)) end
 end

@@ -1,4 +1,4 @@
-# Microchip F11 Lag Connectivity Screen - version 4
+# Microchop advanced F11 - version 4
 
 The UI-only mod replaces the contents of the game's Connectivity window with a table in the existing metallic game frame. Press F11 to open or close it.
 
@@ -23,7 +23,7 @@ Longest-wait display colours use provisional thresholds: below 100 ms green, bel
 1. Close the game.
 2. Copy `Microchip-F11-Lag-Connectivity-Screen` to the normal FAF UI Mods folder.
 3. Use a Microchip-enabled x64 faf-re engine with passive wait diagnostics. Whole-game totals additionally require `gameWaitSeconds` and `gameWaitPercent`. The current installed custom build already supplies these; version 4 needs no engine change. Classic peers need no update.
-4. Enable **Microchip F11 Lag Connectivity Screen** in your UI mod manager and launch a new game.
+4. Enable **Microchop advanced F11** in your UI mod manager and launch a new game.
 5. Open F11. No rebuild is needed for other players.
 
 The version 4 ZIP contains the UI mod only. Reinstalling a stock upstream engine removes this custom measurement API; the mod will then display unavailable timing. Existing builder choices and the local checksum toggle are separate features.
