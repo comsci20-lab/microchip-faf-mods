@@ -1,6 +1,6 @@
 name = 'microchipChatToaster'
 uid = '735e3254-ea09-47af-9340-4b98ff696f41'
-version = 13
+version = 14
 description = [[
 See chat mentions, hear incoming messages and send resources from teammate requests. Optional speech needs a compatible Windows FAF RE build and never reads your own messages.
 
@@ -15,9 +15,10 @@ Features
 - Choose each resource once per request to prevent duplicate transfers.
 - Adjust text size, display time and sound. A countdown shows when the popup closes.
 - Preview popups or run a local test every ten seconds.
+- Save changes or close without saving from either settings page.
 
 Configuration
-Open UI Mods Options or press Ctrl+Shift+M. On the Speech tab, enable reading and click Save. Speech is off by default. Requires the current FAF ChatController. Speech requires a Windows voice and Microchip speech support in FAF RE.
+Open UI Mods Options or press Ctrl+Shift+M. Use Speech and Popups to switch pages. Save applies changes from both pages. Close discards unsaved edits. Speech is off by default. Requires the current FAF ChatController. Speech requires a Windows voice and Microchip speech support in FAF RE.
 
 Mod Type
 UI only. Other players do not need to install this mod.]]

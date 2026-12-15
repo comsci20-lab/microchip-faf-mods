@@ -20,6 +20,9 @@ function Open(parent)
     popup.OnClosed = function(self) window = nil; oldClosed(self) end
     local popupPage, speechPage = Group(root), Group(root)
     L.FillParent(popupPage, root); L.FillParent(speechPage, root)
+    -- The pages overlap Save and Close. Only their child controls should take clicks.
+    popupPage:DisableHitTest()
+    speechPage:DisableHitTest()
     speechPage:Hide()
     local panel = popupPage
     local function Text(value, size, x, y, color)

@@ -86,6 +86,77 @@ class PopupDeliveryTests(unittest.TestCase):
         return [[(m.sender, m.text, bool(m.matched)) for m in group.values()]
                 for group in self.g.batches.values()]
 
+    def test_settings_footer_on_both_pages(self):
+        self.lua.execute("""
+            local function noop() end
+            local controls, edits
+            function MicrochipSpeechVoices() return {'Test voice'} end
+            local function control(parent)
+                local size = {Set=noop}
+                local c = {parent=parent, depth=parent.depth+1, Width=size, Height=size,
+                           SetColor=noop, SetSolidColor=noop}
+                function c:DisableHitTest() self.passive=true end
+                function c:Hide() self.hidden=true end
+                function c:Show() self.hidden=false end
+                function c:SetText(text) self.text=text end
+                function c:GetText() return self.text end
+                function c:AddItems(items, i) self.index=i end
+                function c:GetItem() return self.index end
+                function c:SetValue(n) self.value=n end
+                function c:GetValue() return self.value end
+                table.insert(controls, c)
+                return c
+            end
+            mods['/lua/maui/group.lua'] = {Group=control}
+            mods['/lua/maui/bitmap.lua'] = {Bitmap=control}
+            mods['/lua/maui/edit.lua'] = {Edit=function(parent)
+                local c=control(parent); table.insert(edits, c); return c
+            end}
+            mods['/lua/ui/controls/combo.lua'] = {Combo=control}
+            mods['/lua/maui/slider.lua'] = {IntegerSlider=control}
+            mods['/lua/maui/layouthelpers.lua'] = {
+                ScaleNumber=function(n) return n end, AtLeftTopIn=noop, AtCenterIn=noop,
+                FillParent=function(c) c.full=true end
+            }
+            mods['/lua/ui/uiutil.lua'] = {
+                CreateText=control, SetupEditStd=noop,
+                CreateButtonWithDropshadow=function(parent, path, label)
+                    local c=control(parent); c.label=label; return c
+                end
+            }
+            mods['/lua/ui/controls/popups/popup.lua'] = {Popup=function()
+                return {OnClosed=noop, Close=function(self) self:OnClosed(); self.closed=true end}
+            end}
+            function openSettings()
+                controls, edits = {}, {}
+                dialog = Open({depth=0})
+                return edits[2]
+            end
+            function click(label)
+                -- Maui keeps the first hit on a depth tie. Full-page groups cover every button.
+                local hit
+                for _, c in ipairs(controls) do
+                    if (c.full or c.label==label) and not c.passive and not c.hidden and
+                       not c.parent.hidden and (not hit or c.depth>hit.depth) then hit=c end
+                end
+                assert(hit and hit.label==label, label .. ' intercepted')
+                hit:OnClick()
+            end
+        """)
+        for page, seconds in [('Popups', 18), ('Speech', 24)]:
+            for action in ('Save', 'Close'):
+                with self.subTest(page=page, action=action):
+                    self.lua.execute((MOD / 'modules/options.lua').read_text())
+                    self.g.openSettings().text = str(seconds if action == 'Save' else 31)
+                    if page == 'Speech':
+                        self.g.click('Speech')
+                    elif action == 'Close':
+                        self.g.click('Speech')
+                        self.g.click('Popups')
+                    self.g.click(action)
+                    self.assertTrue(self.g.dialog.closed)
+                    self.assertEqual(self.g.config.seconds, seconds)
+
     def test_groups_in_order_and_keeps_mentions_red(self):
         self.receive(1, 'Scout', 'first')
         self.receive(5.9, 'Ally', 'Me, help', army=3)
