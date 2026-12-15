@@ -1,4 +1,18 @@
 -- Pure matching logic; use literal searches so punctuation in names is safe.
+KokoroVoices = {
+    {key = 'af_heart', name = 'Heart (US)'},
+    {key = 'bf_emma', name = 'Emma (UK)'},
+    {key = 'af_bella', name = 'Bella (US)'},
+    {key = 'am_michael', name = 'Michael (US)'},
+}
+
+local function KokoroVoice(key)
+    for _, voice in ipairs(KokoroVoices) do
+        if voice.key == key then return key end
+    end
+    return KokoroVoices[1].key
+end
+
 local function Integer(value, fallback, low, high)
     local n = tonumber(value)
     if not n or n ~= n then return fallback end
@@ -18,10 +32,31 @@ function Normalize(value)
         speech = value.speech == true,
         speechMode = (value.speechMode == 'allies' or value.speechMode == 'mentions') and value.speechMode or 'all',
         speakNames = value.speakNames ~= false,
+        speechEngine = value.speechEngine == 'windows' and 'windows' or 'kokoro',
+        kokoroVoice = KokoroVoice(value.kokoroVoice),
         voice = Integer(value.voice, 0, 0, 255),
         volume = Integer(value.volume, 80, 0, 100),
         rate = Integer(value.rate, 0, -10, 10),
     }
+end
+
+local spokenWords = {
+    t1='tech one', t2='tech two', t3='tech three', t4='tech four',
+    acu='commander', sacu='support commander', mex='mass extractor', mexes='mass extractors',
+    aa='anti air', asf='air superiority fighter', asfs='air superiority fighters',
+    strat='strategic bomber', strats='strategic bombers', inc='incoming',
+    pls='please', plz='please', gg='good game', glhf='good luck, have fun',
+}
+
+-- Speak whole words only. Keep contractions, player handles and the original chat intact.
+function SpokenText(text, requests)
+    local expanded = string.gsub(text, "[%w_'\128-\255]+", function(word)
+        local key = string.lower(word)
+        if key == 'e' and requests and requests.Energy then return 'energy' end
+        if key == 'm' and requests and requests.Mass then return 'mass' end
+        return spokenWords[key] or word
+    end)
+    return expanded
 end
 
 local function Word(char)

@@ -86,7 +86,7 @@ class PopupDeliveryTests(unittest.TestCase):
         return [[(m.sender, m.text, bool(m.matched)) for m in group.values()]
                 for group in self.g.batches.values()]
 
-    def test_settings_footer_on_both_pages(self):
+    def mock_settings(self):
         self.lua.execute("""
             local function noop() end
             local controls, edits
@@ -100,7 +100,7 @@ class PopupDeliveryTests(unittest.TestCase):
                 function c:Show() self.hidden=false end
                 function c:SetText(text) self.text=text end
                 function c:GetText() return self.text end
-                function c:AddItems(items, i) self.index=i end
+                function c:AddItems(items, i) self.index=i; table.insert(choices, self) end
                 function c:GetItem() return self.index end
                 function c:SetValue(n) self.value=n end
                 function c:GetValue() return self.value end
@@ -128,7 +128,7 @@ class PopupDeliveryTests(unittest.TestCase):
                 return {OnClosed=noop, Close=function(self) self:OnClosed(); self.closed=true end}
             end}
             function openSettings()
-                controls, edits = {}, {}
+                controls, edits, choices = {}, {}, {}
                 dialog = Open({depth=0})
                 return edits[2]
             end
@@ -143,10 +143,13 @@ class PopupDeliveryTests(unittest.TestCase):
                 hit:OnClick()
             end
         """)
+        self.lua.execute((MOD / 'modules/options.lua').read_text())
+
+    def test_settings_footer_on_both_pages(self):
+        self.mock_settings()
         for page, seconds in [('Popups', 18), ('Speech', 24)]:
             for action in ('Save', 'Close'):
                 with self.subTest(page=page, action=action):
-                    self.lua.execute((MOD / 'modules/options.lua').read_text())
                     self.g.openSettings().text = str(seconds if action == 'Save' else 31)
                     if page == 'Speech':
                         self.g.click('Speech')
@@ -156,6 +159,71 @@ class PopupDeliveryTests(unittest.TestCase):
                     self.g.click(action)
                     self.assertTrue(self.g.dialog.closed)
                     self.assertEqual(self.g.config.seconds, seconds)
+
+    def mock_kokoro(self):
+        self.lua.execute("""
+            kokoro = {}
+            function MicrochipKokoroAvailable() return not unavailable end
+            function MicrochipKokoroSpeak(...) table.insert(kokoro, {...}); return not busy end
+        """)
+
+    def test_voice_preview_and_separate_engine_preferences(self):
+        self.mock_kokoro()
+        self.mock_settings()
+        self.lua.execute("""
+            openSettings()
+            click('Speech')
+            choices[3].index, choices[4].index = 2, 2
+            click('Test voice')
+            click('Close')
+        """)
+        self.assertEqual(self.g.kokoro[1][2], 'bf_emma')
+        self.assertEqual(self.g.kokoro[1][5], 1)
+        self.assertEqual(self.mentions.Settings().kokoroVoice, 'af_heart')
+        self.lua.execute("""
+            openSettings()
+            click('Speech')
+            choices[2].index, choices[3].index, choices[4].index = 2, 4, 2
+            click('Test voice')
+            click('Save')
+            openSettings()
+            click('Speech')
+            assert(choices[2].index == 2 and choices[3].index == 4 and choices[4].index == 2)
+        """)
+        self.assertEqual(self.g.spoken[1][2], 1)
+        self.assertEqual(self.g.config.speechEngine, 'windows')
+        self.assertEqual(self.g.config.kokoroVoice, 'am_michael')
+        self.assertFalse(self.g.config.speech)
+
+    def test_kokoro_and_windows_fallback(self):
+        self.mock_kokoro()
+        self.receive(0, 'Ally', 'quiet')
+        self.assertEqual(len(self.g.kokoro), 0)
+        self.mentions.Save(self.lua.table_from(dict(speech=True, enabled=False, voice=2, rate=-2, volume=55)))
+        self.receive(1, 'Ally', 'need m')
+        self.assertEqual(list(self.g.kokoro[1].values()), ['Ally says, need mass', 'af_heart', 55, -2, 2])
+        self.g.busy = True
+        self.receive(2, 'Ally', 'busy')
+        self.assertEqual(len(self.g.spoken), 0)
+        self.g.unavailable = True
+        self.receive(3, 'Ally', 'e pls')
+        self.assertEqual(list(self.g.spoken[1].values()), ['Ally says, energy please', 2, 55, -2])
+        self.g.unavailable = self.g.busy = False
+        self.mentions.Save(self.lua.table_from(dict(speech=True, speechEngine='windows', voice=1)))
+        self.receive(4, 'Ally', 'selected')
+        self.assertEqual(self.g.spoken[2][2], 1)
+        self.assertEqual(len(self.g.kokoro), 2)
+
+    def test_shorthand_changes_speech_only(self):
+        self.mentions.Save(self.lua.table_from(dict(speech=True, showAll=True, speakNames=False)))
+        lines = [('e pls', 'energy please'), ('need m', 'need mass'), ('T3 air', 'tech three air'),
+                 ('ACU under attack!', 'commander under attack!'), ('strat inc', 'strategic bomber incoming'),
+                 ('gg', 'good game'), ("I'm GG_Player, not strategy", "I'm GG_Player, not strategy")]
+        for index, (text, _) in enumerate(lines):
+            self.receive(index / 10, 'Scout', text)
+        self.frame(6)
+        self.assertEqual([call[1] for call in self.g.spoken.values()], [spoken for _, spoken in lines])
+        self.assertEqual([m.text for m in self.g.batches[1].values()], [text for text, _ in lines])
 
     def test_groups_in_order_and_keeps_mentions_red(self):
         self.receive(1, 'Scout', 'first')

@@ -39,6 +39,20 @@ function PlayerName()
     return ''
 end
 
+function KokoroAvailable()
+    return rawget(_G, 'MicrochipKokoroSpeak') and rawget(_G, 'MicrochipKokoroAvailable')
+        and MicrochipKokoroAvailable()
+end
+
+-- Test voice and incoming messages use the same settings. The engine handles fallback
+-- after accepting a Kokoro request, so a busy queue must not trigger a second reading.
+function Speak(text, config)
+    if config.speechEngine == 'kokoro' and KokoroAvailable() then
+        return MicrochipKokoroSpeak(text, config.kokoroVoice, config.volume, config.rate, config.voice)
+    end
+    return rawget(_G, 'MicrochipSpeak') and MicrochipSpeak(text, config.voice, config.volume, config.rate)
+end
+
 function Receive(sender, message, entry)
     local config = Settings()
     local speech = config.speech and rawget(_G, 'MicrochipSpeak')
@@ -53,7 +67,8 @@ function Receive(sender, message, entry)
     local speak = speech and player ~= '' and not SessionIsReplay() and (config.speechMode == 'all'
         or (config.speechMode == 'allies' and message.to == 'allies')
         or (config.speechMode == 'mentions' and matched))
-    local requests = config.enabled and Requests.Detect(message.text)
+    local requested = (config.enabled or speak) and Requests.Detect(message.text)
+    local requests = config.enabled and requested
     if requests and (message.Observer or not Requests.Eligible(entry.ArmyID, sender)) then requests = nil end
     local popup = config.enabled and (matched or config.showAll or requests)
     if not popup and not speak then return end
@@ -67,8 +82,10 @@ function Receive(sender, message, entry)
         local spoken = 'speech\0' .. sender .. '\0' .. message.text .. '\0' .. tostring(message.to)
         if not recent[spoken] then
             recent[spoken] = now
-            local text = config.speakNames and (sender .. ' says, ' .. message.text) or message.text
-            speech(text, config.voice, config.volume, config.rate)
+            local prefix = config.speakNames and (sender .. ' says, ') or ''
+            local text = prefix .. Matching.SpokenText(message.text, requested)
+            if string.len(text) > 2048 then text = prefix .. message.text end
+            Speak(text, config)
         end
     end
     if not popup then return end

@@ -1,5 +1,15 @@
 # Microchip chat toaster
 
+### Offline speech
+
+Press **Ctrl+Shift+M** and choose **Speech**. Reading is off by default. Turn on **Read incoming messages aloud**, choose all incoming chat, team chat or mentions, and select your engine. Adjust speed, volume and whether to include the sender's name. **Test voice** previews your choices without saving. **Save** applies both settings pages. **Close** discards edits.
+
+- **Kokoro AI** uses Heart by default. Emma, Bella and Michael are also available. This requires a compatible Windows FAF RE build and the [local Kokoro voice helper](https://github.com/comsci20-lab/faf-re/tree/ec208f9783c109eb04a71e11165d4c21ae17493d/tools/kokoro-speech). The first message loads the model. Kokoro reads up to 240 cleaned characters or 20 seconds per message and queues up to three waiting messages.
+- **Windows** uses your selected installed Windows voice. It also serves as the fallback if Kokoro is unavailable. Your Windows and Kokoro voice choices are saved separately. Older FAF RE builds with Microchip speech support can still use Windows voices.
+- Speech reads incoming chat immediately, even with popups off. It skips your own messages and stays silent during replays. Common calls such as `e pls`, `need m`, `t3 air`, `acu under attack` and `strat inc` are spoken in full. The original chat and popup text stay unchanged.
+
+### Chat popups
+
 UI-only mod for the current FAF ChatController. It watches your actual local player name and optional extra nicknames. Mentions match literal whole names without caring about ASCII case, so `chip` does not match `microchip`. Non-ASCII names match literally; Unicode case folding is not provided.
 
 The sender and original message slide down below the top HUD. Each popup stays for **10 seconds** by default, with a countdown, shrinking timer bar and corner **X**. The timer uses real time, including while the simulation is paused. The first eligible incoming message starts a **five-second window**. Messages from any player within that window appear together in arrival order, with one sound if enabled. A later message starts a new window. Enable **Show all chat messages in popups** to include ordinary chat alongside highlighted mentions.

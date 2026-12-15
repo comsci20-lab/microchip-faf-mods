@@ -5,6 +5,7 @@ local Bitmap = import('/lua/maui/bitmap.lua').Bitmap
 local Edit = import('/lua/maui/edit.lua').Edit
 local Popup = import('/lua/ui/controls/popups/popup.lua').Popup
 local Mention = import('/mods/Microchip-Chat-Mention/modules/mentions.lua')
+local Matching = import('/mods/Microchip-Chat-Mention/modules/matching.lua')
 local window
 
 function Open(parent)
@@ -117,8 +118,8 @@ function Open(parent)
     end
     Button('Popups', 398, 8, ShowPopups)
     Text('Read incoming chat even when popups are off. Your own messages stay silent.', 13, 22, 55)
-    local speech = Check('Read incoming messages aloud', 98, config.speech)
-    local speakNames = Check('Say the sender\'s name first', 135, config.speakNames)
+    local speech = Check('Read incoming messages aloud', 83, config.speech)
+    local speakNames = Check('Say the sender\'s name first', 114, config.speakNames)
 
     local Combo = import('/lua/ui/controls/combo.lua').Combo
     local function Choice(label, y, items, selected)
@@ -130,11 +131,20 @@ function Open(parent)
         return combo
     end
     local modes = {'all', 'allies', 'mentions'}
-    local mode = Choice('Messages', 181, {'All incoming chat', 'Team chat only', 'Mentions only'},
+    local mode = Choice('Messages', 151, {'All incoming chat', 'Team chat only', 'Mentions only'},
         config.speechMode == 'allies' and 2 or config.speechMode == 'mentions' and 3 or 1)
+    local available = Mention.KokoroAvailable()
+    local engine = Choice('Engine', 196, {available and 'Kokoro AI' or 'Kokoro AI (unavailable)', 'Windows'},
+        config.speechEngine == 'windows' and 2 or 1)
+    local kokoroNames, selected = {}, 1
+    for index, entry in ipairs(Matching.KokoroVoices) do
+        table.insert(kokoroNames, entry.name)
+        if entry.key == config.kokoroVoice then selected = index end
+    end
+    local kokoro = Choice('Kokoro voice', 241, kokoroNames, selected)
     local voices = {'Windows default'}
     for _, name in ipairs(supported and MicrochipSpeechVoices() or {}) do table.insert(voices, name) end
-    local voice = Choice('Voice', 231, voices, voices[config.voice + 1] and config.voice + 1 or 1)
+    local voice = Choice('Windows voice', 286, voices, voices[config.voice + 1] and config.voice + 1 or 1)
     local IntegerSlider = import('/lua/maui/slider.lua').IntegerSlider
     local function Slider(label, y, low, high, initial)
         Text(label, 15, 22, y)
@@ -145,14 +155,23 @@ function Open(parent)
         slider:SetValue(initial)
         return slider
     end
-    local volume = Slider('Volume', 294, 0, 100, config.volume)
-    local rate = Slider('Speed', 342, -10, 10, config.rate)
-    Text('Choose a Windows voice installed on this PC. Speech works offline.', 13, 22, 392, 'ff9fb1c2')
+    local volume = Slider('Volume', 340, 0, 100, config.volume)
+    local rate = Slider('Speed', 378, -10, 10, config.rate)
+    Text(available and 'Both engines work offline. Windows is the fallback if Kokoro cannot speak.'
+        or 'Kokoro needs the local voice helper. Windows speech is used when available.',
+        13, 22, 414, 'ff9fb1c2')
+    local function VoiceSettings()
+        return {
+            speechEngine = engine:GetItem() == 2 and 'windows' or 'kokoro',
+            kokoroVoice = Matching.KokoroVoices[kokoro:GetItem()].key,
+            voice = supported and voice:GetItem() - 1 or config.voice,
+            volume = volume:GetValue(), rate = rate:GetValue(),
+        }
+    end
     if supported then
         Button('Test voice', 10, 462, function()
-            local ok = MicrochipSpeak('Teammate says, can you cover the north side?',
-                voice:GetItem() - 1, volume:GetValue(), rate:GetValue())
-            status:SetText(ok and 'Voice test requested.' or 'Voice unavailable. Check your Windows speech settings.')
+            local ok = Mention.Speak('Teammate says, can you cover the north side?', VoiceSettings())
+            status:SetText(ok and 'Voice test requested.' or 'Voice unavailable or busy. Try another voice.')
         end)
     end
 
@@ -169,11 +188,12 @@ function Open(parent)
             ShowPopups()
             status:SetText('Enter a whole font size from 12 to 32.'); return nil
         end
-        return {enabled = enabled(), showAll = showAll(), seconds = value, nicknames = names:GetText(),
-                fontSize = size, simulation = simulation(), sound = sound(),
-                speech = speech(), speechMode = modes[mode:GetItem()], speakNames = speakNames(),
-                voice = supported and voice:GetItem() - 1 or config.voice,
-                volume = volume:GetValue(), rate = rate:GetValue()}
+        local draft = VoiceSettings()
+        draft.enabled, draft.showAll = enabled(), showAll()
+        draft.seconds, draft.nicknames, draft.fontSize = value, names:GetText(), size
+        draft.simulation, draft.sound = simulation(), sound()
+        draft.speech, draft.speechMode, draft.speakNames = speech(), modes[mode:GetItem()], speakNames()
+        return draft
     end
     preview = function()
         local draft = Draft()

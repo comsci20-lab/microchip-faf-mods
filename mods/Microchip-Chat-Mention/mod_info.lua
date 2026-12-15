@@ -1,13 +1,15 @@
 name = 'microchipChatToaster'
 uid = '735e3254-ea09-47af-9340-4b98ff696f41'
-version = 14
+version = 15
 description = [[
-See chat mentions, hear incoming messages and send resources from teammate requests. Optional speech needs a compatible Windows FAF RE build and never reads your own messages.
+See chat mentions, hear teammates and send resources from their requests. Optional speech runs offline with a compatible Windows FAF RE build. Kokoro AI also needs the local voice helper.
 
 Features
 - Show all incoming chat or focus on mentions and ally requests.
-- Read incoming chat, team chat or mentions aloud using offline Windows voices, even with popups off.
-- Choose a voice, volume and speed, include sender names and test the voice locally.
+- Read all incoming chat, team chat or mentions aloud, even with popups off.
+- Pick Heart, Emma, Bella or Michael for Kokoro AI. Choose a Windows voice for use on its own or as a fallback.
+- Hear common FAF shorthand as full words. Chat and popup text stay unchanged.
+- Set volume and speed, include sender names and test the voice before saving.
 - Recognise your name and custom nicknames. Ignore your own messages.
 - Group messages received within five seconds into one popup.
 - Recognise mass and energy requests, including shorthand like 'e pls'.
@@ -18,7 +20,7 @@ Features
 - Save changes or close without saving from either settings page.
 
 Configuration
-Open UI Mods Options or press Ctrl+Shift+M. Use Speech and Popups to switch pages. Save applies changes from both pages. Close discards unsaved edits. Speech is off by default. Requires the current FAF ChatController. Speech requires a Windows voice and Microchip speech support in FAF RE.
+Open UI Mods Options with UI Mod Tools or press Ctrl+Shift+M. Speech is off by default. On Speech, enable reading and choose an engine. Kokoro starts with Heart and falls back to Windows when unavailable. Save applies both pages. Close discards edits. Requires the current FAF ChatController. Windows speech needs an installed voice and Microchip speech support in FAF RE.
 
 Mod Type
 UI only. Other players do not need to install this mod.]]
