@@ -100,7 +100,15 @@ class PopupDeliveryTests(unittest.TestCase):
                 function c:Show() self.hidden=false end
                 function c:SetText(text) self.text=text end
                 function c:GetText() return self.text end
-                function c:AddItems(items, i) self.index=i; table.insert(choices, self) end
+                function c:ClearItems() self.items={} end
+                function c:AddItems(items, i)
+                    if not self.index then table.insert(choices, self) end
+                    self.items,self.index=items,i
+                end
+                function c:select(i)
+                    self.index=i
+                    self:OnClick(i,self.items[i])
+                end
                 function c:GetItem() return self.index end
                 function c:SetValue(n) self.value=n end
                 function c:GetValue() return self.value end
@@ -130,6 +138,7 @@ class PopupDeliveryTests(unittest.TestCase):
             function openSettings()
                 controls, edits, choices = {}, {}, {}
                 dialog = Open({depth=0})
+                dialog.edits = edits
                 return edits[2]
             end
             function click(label)
@@ -147,12 +156,12 @@ class PopupDeliveryTests(unittest.TestCase):
 
     def test_settings_footer_on_both_pages(self):
         self.mock_settings()
-        for page, seconds in [('Popups', 18), ('Speech', 24)]:
+        for page, seconds in [('Popups', 18), ('Speech', 24), ('Names', 30)]:
             for action in ('Save', 'Close'):
                 with self.subTest(page=page, action=action):
                     self.g.openSettings().text = str(seconds if action == 'Save' else 31)
-                    if page == 'Speech':
-                        self.g.click('Speech')
+                    if page != 'Popups':
+                        self.g.click(page)
                     elif action == 'Close':
                         self.g.click('Speech')
                         self.g.click('Popups')
@@ -213,6 +222,87 @@ class PopupDeliveryTests(unittest.TestCase):
         self.receive(4, 'Ally', 'selected')
         self.assertEqual(self.g.spoken[2][2], 1)
         self.assertEqual(len(self.g.kokoro), 2)
+
+    def test_names_preview_apply_remove_and_cancel(self):
+        self.mock_kokoro()
+        self.mock_settings()
+        self.lua.execute("""
+            armies[2].human = true
+            armies[3].human, armies[3].civilian = true, true
+            openSettings()
+            click('Names')
+            assert(#choices[5].items==2 and choices[5].items[2]=='Scout')
+            choices[5]:select(2)
+            assert(dialog.edits[4].text=='Scout')
+            click('Save')
+            assert(not dialog.closed)
+            dialog.edits[5].text='Sky'
+            click('Test name')
+            click('Add another')
+            dialog.edits[4].text, dialog.edits[5].text='  L1C  ', '  Lick  '
+            click('Speech')
+            click('Save')
+            armies[2].human=false
+            openSettings()
+            click('Names')
+            assert(#choices[5].items==3)
+            choices[5]:select(2)
+            assert(dialog.edits[4].text=='L1C' and dialog.edits[5].text=='Lick')
+            dialog.edits[5].text='Leak'
+            choices[5]:select(3)
+            click('Remove')
+            click('Close')
+        """)
+        self.assertEqual(self.g.kokoro[1][1], 'Sky')
+        self.assertEqual(self.g.config.pronunciations.l1c.say, 'Lick')
+        self.assertEqual(self.mentions.Settings().pronunciations.scout.say, 'Sky')
+        self.lua.execute("""
+            openSettings()
+            click('Names')
+            choices[5]:select(2)
+            dialog.edits[5].text='Lease'
+            choices[5]:select(3)
+            click('Remove')
+            click('Save')
+        """)
+        self.assertEqual(self.g.config.pronunciations.l1c.say, 'Lease')
+        self.assertIsNone(self.g.config.pronunciations.scout)
+
+    def test_player_pronunciation_changes_only_speech_in_live_and_replays(self):
+        self.lua.execute("""
+            config.pronunciations = {
+                x={name='Scout', say='Sky'},
+                y={name='L1c.x', say='Lick'},
+                z={name='Sky', say='Other'},
+                w={name='L1c', say='Short'},
+            }
+            config.speech=true
+            config.showAll=true
+        """)
+        self.mentions.Save(self.g.config)
+        self.receive(0, 'Scout', '@L1C.x, e pls')
+        self.frame(5)
+        self.assertEqual(self.g.spoken[1][1], 'Sky says, Lick, energy please')
+        self.assertEqual(self.messages(), [[('Scout', '@L1C.x, e pls', False)]])
+        self.assertEqual(self.g.batches[1][1].sender, 'Scout')
+        self.g.replay = True
+        self.receive(8, 'L1c.X', 'Scout, SCOUT_2, scouting, L1cZx gg')
+        self.assertEqual(self.g.spoken[2][1], 'Lick says, Sky, SCOUT_2, scouting, L1cZx good game')
+        self.g.config.speakNames=False
+        self.mentions.Save(self.g.config)
+        self.receive(12, 'Scout', 'L1c, t3 air')
+        self.assertEqual(self.g.spoken[3][1], 'Short, tech three air')
+
+    def test_voice_list_uses_engine_keys_and_keeps_saved_choice(self):
+        self.lua.execute("""
+            function MicrochipKokoroVoices()
+                return {'af_heart','bf_emma','af_bella','am_michael','bm_lewis'}
+            end
+        """)
+        matching = self.g.loadMod((MOD / 'modules/matching.lua').read_text(), 'voice-picker')
+        self.assertEqual(matching.KokoroVoices[5].name, 'Lewis (UK, male)')
+        self.assertEqual(matching.Normalize(self.lua.table_from(dict(kokoroVoice='bm_lewis'))).kokoroVoice, 'bm_lewis')
+        self.assertEqual(matching.Normalize(self.lua.table_from(dict(kokoroVoice='unknown'))).kokoroVoice, 'af_heart')
 
     def test_shorthand_changes_speech_only(self):
         self.mentions.Save(self.lua.table_from(dict(speech=True, showAll=True, speakNames=False)))

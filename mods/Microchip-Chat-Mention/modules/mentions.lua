@@ -98,8 +98,9 @@ function Receive(sender, message, entry)
         local spoken = 'speech\0' .. sender .. '\0' .. message.text .. '\0' .. tostring(message.to)
         if not recent[spoken] then
             recent[spoken] = now
-            local prefix = config.speakNames and (sender .. ' says, ') or ''
-            local text = prefix .. Matching.SpokenText(message.text, requested)
+            local pronunciation = config.pronunciations[string.lower(sender)]
+            local prefix = config.speakNames and ((pronunciation and pronunciation.say or sender) .. ' says, ') or ''
+            local text = prefix .. Matching.SpokenText(message.text, requested, config.pronunciations)
             if string.len(text) > 2048 then text = prefix .. message.text end
             Speak(text, config)
         end

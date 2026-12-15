@@ -19,12 +19,14 @@ function Open(parent)
     window = popup
     local oldClosed = popup.OnClosed
     popup.OnClosed = function(self) window = nil; oldClosed(self) end
-    local popupPage, speechPage = Group(root), Group(root)
-    L.FillParent(popupPage, root); L.FillParent(speechPage, root)
+    local popupPage, speechPage, namesPage = Group(root), Group(root), Group(root)
     -- The pages overlap Save and Close. Only their child controls should take clicks.
-    popupPage:DisableHitTest()
-    speechPage:DisableHitTest()
+    for _, page in ipairs({popupPage, speechPage, namesPage}) do
+        L.FillParent(page, root)
+        page:DisableHitTest()
+    end
     speechPage:Hide()
+    namesPage:Hide()
     local panel = popupPage
     local function Text(value, size, x, y, color)
         local t = UI.CreateText(panel, value, size, UI.bodyFont)
@@ -102,21 +104,29 @@ function Open(parent)
     local sound = Check('Play notification sound when a message pops up', 404, config.sound)
     local status
     local supported = rawget(_G, 'MicrochipSpeak') and rawget(_G, 'MicrochipSpeechVoices')
-    Button('Speech', 398, 8, function()
-        popupPage:Hide(); speechPage:Show()
+    local popupHint = 'Test Popup is immediate. Save to keep changes for incoming messages.'
+    local namesHint = 'Save keeps all pronunciation changes. Close discards them.'
+    local function ShowPopups()
+        speechPage:Hide(); namesPage:Hide(); popupPage:Show()
+        status:SetText(popupHint)
+    end
+    local function ShowSpeech()
+        popupPage:Hide(); namesPage:Hide(); speechPage:Show()
         status:SetText(supported and 'Test voice uses these settings immediately. Save to keep changes.'
             or 'Speech requires a Windows FAF RE build with Microchip speech support.')
-    end)
+    end
+    local function ShowNames()
+        popupPage:Hide(); speechPage:Hide(); namesPage:Show()
+        status:SetText(namesHint)
+    end
+    Button('Speech', 286, 8, ShowSpeech)
+    Button('Names', 445, 8, ShowNames)
     Button('Test Popup', 10, 462, function() preview() end)
 
     panel = speechPage
     Text('Text to speech', 24, 22, 15, 'ff59e0cf')
-    local popupHint = 'Test Popup is immediate. Save to keep changes for incoming messages.'
-    local function ShowPopups()
-        speechPage:Hide(); popupPage:Show()
-        status:SetText(popupHint)
-    end
-    Button('Popups', 398, 8, ShowPopups)
+    Button('Popups', 286, 8, ShowPopups)
+    Button('Names', 445, 8, ShowNames)
     Text('Read chat in live games and replays, even when popups are off.', 13, 22, 55)
     local speech = Check('Read incoming messages aloud', 83, config.speech)
     local speakNames = Check('Say the sender\'s name first', 114, config.speakNames)
@@ -127,7 +137,7 @@ function Open(parent)
         local combo = Combo(panel, 14, 5)
         combo.Width:Set(L.ScaleNumber(394))
         L.AtLeftTopIn(combo, panel, 190, y)
-        combo:AddItems(items, selected)
+        if items then combo:AddItems(items, selected) end
         return combo
     end
     local modes = {'all', 'allies', 'mentions'}
@@ -175,6 +185,93 @@ function Open(parent)
         end)
     end
 
+    panel = namesPage
+    Text('Pronunciations', 24, 22, 15, 'ff59e0cf')
+    Button('Popups', 286, 8, ShowPopups)
+    Button('Speech', 445, 8, ShowSpeech)
+    Text('Pick a current or saved player, or type a name below.', 14, 22, 55)
+    local players = Choice('Choose player', 86)
+    Text('Player name', 15, 22, 140)
+    local playerName = Input('', 22, 164, 566, 64)
+    Text('Say it like', 15, 22, 207)
+    local sayAs = Input('', 22, 231, 566, 80)
+    Text('For example, enter R4yne as the name and Rain as the pronunciation.', 13, 22, 270, 'ff9fb1c2')
+    Text('The voice uses this spelling for senders and names in messages.', 14, 22, 369)
+    Text('Chat, popups and resource transfers keep the original player name.', 14, 22, 393)
+
+    local pronunciations = Matching.CopyPronunciations(config.pronunciations)
+    local roster = {}
+    local function RefreshPlayers(selectName)
+        local byKey = {}
+        for _, army in pairs((GetArmiesTable() or {}).armiesTable or {}) do
+            if army.human and not army.civilian and army.nickname and army.nickname ~= '' then
+                byKey[string.lower(army.nickname)] = army.nickname
+            end
+        end
+        for key, entry in pairs(pronunciations) do byKey[key] = entry.name end
+        roster = {}
+        for _, name in pairs(byKey) do table.insert(roster, name) end
+        table.sort(roster, function(a, b) return string.lower(a) < string.lower(b) end)
+        table.insert(roster, 1, '')
+        local items, index = {'Type a name below'}, 1
+        for i, name in ipairs(roster) do
+            if i > 1 then
+                local key = string.lower(name)
+                items[i] = name .. (pronunciations[key] and '  (mapped)' or '')
+                if key == string.lower(selectName) then index = i end
+            end
+        end
+        players:ClearItems()
+        players:AddItems(items, index)
+    end
+    local function FillName(name)
+        local entry = pronunciations[string.lower(name)]
+        playerName:SetText(name)
+        sayAs:SetText(entry and entry.say or '')
+    end
+    local function KeepPair()
+        local name, say = Matching.Trim(playerName:GetText()), Matching.Trim(sayAs:GetText())
+        if name == '' or say == '' then return false end
+        pronunciations[string.lower(name)] = {name = name, say = say}
+        return true
+    end
+    RefreshPlayers('')
+    players.OnClick = function(self, index)
+        local name = roster[index] or ''
+        if KeepPair() then RefreshPlayers(name) end
+        FillName(name)
+        status:SetText(namesHint)
+    end
+    Button('Add another', 10, 302, function()
+        if not KeepPair() then
+            status:SetText('Enter a player name and how to say it first.')
+            return
+        end
+        RefreshPlayers('')
+        FillName('')
+        status:SetText('Added to the list. Save to keep your changes.')
+    end)
+    Button('Remove', 204, 302, function()
+        local key = string.lower(Matching.Trim(playerName:GetText()))
+        if not pronunciations[key] then
+            status:SetText('Choose a mapped player to remove their pronunciation.')
+            return
+        end
+        pronunciations[key] = nil
+        RefreshPlayers('')
+        FillName('')
+        status:SetText('Removed from the list. Save to keep your changes.')
+    end)
+    if supported then
+        Button('Test name', 10, 462, function()
+            local say = Matching.Trim(sayAs:GetText())
+            if say == '' then say = Matching.Trim(playerName:GetText()) end
+            if say == '' then status:SetText('Choose or enter a name to test.'); return end
+            local ok = Mention.Speak(say, VoiceSettings())
+            status:SetText(ok and 'Testing the name with your selected voice.' or 'Voice unavailable or busy.')
+        end)
+    end
+
     panel = root
     status = Text(popupHint, 12, 22, 439, 'ff9fb1c2')
     local function Draft()
@@ -189,6 +286,16 @@ function Open(parent)
             status:SetText('Enter a whole font size from 12 to 32.'); return nil
         end
         local draft = VoiceSettings()
+        local hasName = Matching.Trim(playerName:GetText()) ~= ''
+        local hasPronunciation = Matching.Trim(sayAs:GetText()) ~= ''
+        if hasName ~= hasPronunciation then
+            ShowNames()
+            status:SetText(hasName and 'Enter how to say this name, or use Remove to clear a mapping.'
+                or 'Enter a player name for this pronunciation.')
+            return nil
+        end
+        KeepPair()
+        draft.pronunciations = pronunciations
         draft.enabled, draft.showAll = enabled(), showAll()
         draft.seconds, draft.nicknames, draft.fontSize = value, names:GetText(), size
         draft.simulation, draft.sound = simulation(), sound()

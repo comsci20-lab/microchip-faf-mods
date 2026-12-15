@@ -2,12 +2,18 @@
 
 ### Offline speech
 
-Press **Ctrl+Shift+M** and choose **Speech**. Reading is off by default. Turn on **Read incoming messages aloud**, choose all incoming chat, team chat or mentions, and select your engine. Adjust speed, volume and whether to include the sender's name. **Test voice** previews your choices without saving. **Save** applies both settings pages. **Close** discards edits.
+Press **Ctrl+Shift+M** and choose **Speech**. Reading is off by default. Turn on **Read incoming messages aloud**, choose all incoming chat, team chat or mentions, and select your engine. Adjust speed, volume and whether to include the sender's name. **Test voice** previews your choices without saving. **Save** applies all settings pages. **Close** discards edits.
 
-- **Kokoro AI** uses Heart by default. Emma, Bella and Michael are also available. This requires a compatible Windows FAF RE build and the [local Kokoro voice helper](https://github.com/comsci20-lab/faf-re/tree/ec208f9783c109eb04a71e11165d4c21ae17493d/tools/kokoro-speech). The first message loads the model. Kokoro reads up to 240 cleaned characters or 20 seconds per message and queues up to three waiting messages.
+- **Kokoro AI** uses Heart by default. With the updated Windows FAF RE engine and [local Kokoro voice helper](https://github.com/comsci20-lab/faf-re/tree/e79d0ff68c5f8b1be87ce9c7f169bd4bf622eedb/tools/kokoro-speech), the picker lists 20 US and 8 UK English voices. Older Kokoro builds offer the original four voices. The first message loads the model. Kokoro reads up to 240 cleaned characters or 20 seconds per message and queues up to three waiting messages.
 - **Windows** uses your selected installed Windows voice. It also serves as the fallback if Kokoro is unavailable. Your Windows and Kokoro voice choices are saved separately. Older FAF RE builds with Microchip speech support can still use Windows voices.
 - Speech reads incoming chat immediately, even with popups off. Common calls such as `e pls`, `need m`, `t3 air`, `acu under attack` and `strat inc` are spoken in full. The original chat and popup text stay unchanged.
 - Replay playback uses the same voice and message filter. Only chat recorded and delivered by FAF can be read. Moving the FAF RE timeline clears queued speech and skips messages during the jump. When signed in to FAF RE, your login identifies your own recorded messages so they stay silent. Offline, all recorded senders are eligible and mentions use your saved nicknames. Resource transfers stay disabled during replays.
+
+### Player pronunciations
+
+Open **Names** and pick a current or saved player, or type their handle. Enter the spelling you want to hear under **Say it like**. For example, try `R4yne` and `Rain`. **Test name** uses the current voice, speed and volume without saving. Use **Add another** to enter multiple names. **Remove** clears the selected mapping. Click **Save** to keep your changes in your profile.
+
+The voice uses these spellings for sender names and whole names within messages. Matching ignores ASCII letter case. Turning off sender names still lets you hear pronunciations within the message. The original text, mention filters and resource recipients stay unchanged.
 
 ### Chat popups
 
