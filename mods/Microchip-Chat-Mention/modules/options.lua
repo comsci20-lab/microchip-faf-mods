@@ -117,7 +117,7 @@ function Open(parent)
         status:SetText(popupHint)
     end
     Button('Popups', 398, 8, ShowPopups)
-    Text('Read incoming chat even when popups are off. Your own messages stay silent.', 13, 22, 55)
+    Text('Read chat in live games and replays, even when popups are off.', 13, 22, 55)
     local speech = Check('Read incoming messages aloud', 83, config.speech)
     local speakNames = Check('Say the sender\'s name first', 114, config.speakNames)
 

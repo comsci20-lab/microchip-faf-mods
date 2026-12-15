@@ -284,15 +284,66 @@ class PopupDeliveryTests(unittest.TestCase):
         self.receive(1.2, 'Scout', 'hello', Id='msg')
         self.receive(1.3, 'Scout', 'muted', muted=True)
         self.receive(1.4, 'Scout', 'notice', to='notify')
-        self.g.replay = True
-        self.receive(2, 'Scout', 'replay')
-        self.g.replay = False
         self.g.clients = self.lua.table()
         self.receive(3, 'Alias', 'unknown local client')
         self.assertEqual(len(self.g.spoken), 1)
         self.assertEqual(list(self.g.spoken[1].values()), ['Scout says, hello', 2, 65, -3])
         self.frame(8)
         self.assertEqual(self.messages(), [])
+
+    def test_replay_speaks_recorded_chat_with_no_local_player(self):
+        self.mock_kokoro()
+        self.g.replay, self.g.observer, self.g.focus = True, True, 2
+        self.g.clients = self.lua.table()
+        self.receive(0, 'Scout', 'speech is off')
+        self.mentions.Save(self.lua.table_from(dict(enabled=False, speech=True)))
+        self.receive(1, 'Scout', 'strat inc', Id='one')
+        self.receive(1.1, 'Scout', 'strat inc', Id='one')
+        self.receive(2, 'Ally', 'muted', muted=True)
+        self.receive(3, 'Ally', 'notice', to='notify')
+        self.receive(4, 'Ally', 'e pls', to='allies')
+        self.frame(10)
+        self.assertEqual([line[1] for line in self.g.kokoro.values()],
+                         ['Scout says, strategic bomber incoming', 'Ally says, energy please'])
+        self.assertEqual(self.messages(), [])
+        self.assertEqual(len(self.g.gifts), 0)
+
+    def test_replay_filters_use_viewer_login_and_saved_nicknames(self):
+        self.g.replay = True
+        self.lua.execute("""
+            clients = {{name = 'Local', ['local'] = true}}
+            function FafOnline_Status() return {signIn='signedin', login='Me'} end
+        """)
+        self.mentions.Save(self.lua.table_from(dict(speech=True, speechMode='mentions', nicknames='Blue')))
+        self.receive(1, 'Scout', 'Local, help')
+        self.receive(2, 'Scout', 'Me, help')
+        self.receive(3, 'ME', 'Blue')
+        self.g.FafOnline_Status = None
+        self.receive(4, 'Ally', 'Blue, help')
+        self.mentions.Save(self.lua.table_from(dict(speech=True, speechMode='allies', speakNames=False)))
+        self.receive(5, 'Scout', 'public')
+        self.receive(6, 'Scout', 'gg', to='allies')
+        self.assertEqual([line[1] for line in self.g.spoken.values()],
+                         ['Scout says, Me, help', 'Ally says, Blue, help', 'good game'])
+
+    def test_replay_seek_stops_speech_once_and_skips_catch_up(self):
+        self.g.replay = True
+        self.mentions.Save(self.lua.table_from(dict(enabled=False, speech=True)))
+        self.lua.execute("""
+            stops = 0
+            function MicrochipStopSpeech() stops = stops + 1 end
+            function ReplaySeekProgress() return progress end
+        """)
+        self.receive(0, 'Scout', 'before')
+        self.g.progress = self.lua.table()
+        self.frame(1)
+        self.frame(1.1)
+        self.assertEqual(self.g.stops, 1)
+        self.receive(2, 'Scout', 'skipped')
+        self.g.progress = None
+        self.receive(3, 'Scout', 'after')
+        self.assertEqual(self.g.stops, 1)
+        self.assertEqual([line[1] for line in self.g.spoken.values()], ['Scout says, before', 'Scout says, after'])
 
     def test_speech_filters_and_disable(self):
         self.mentions.Save(self.lua.table_from(dict(speech=True, speechMode='allies', speakNames=False)))

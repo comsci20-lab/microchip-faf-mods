@@ -32,11 +32,26 @@ function Save(value)
 end
 
 function PlayerName()
+    if SessionIsReplay() then
+        -- The replay client is a synthetic observer named "Local", even in someone else's recording.
+        local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status()
+        return status and status.signIn == 'signedin' and status.login or ''
+    end
     for _, client in pairs(GetSessionClients() or {}) do
         if client['local'] and type(client.name) == 'string' then return client.name end
     end
     -- Never use the focus army: an observer may be watching another player.
     return ''
+end
+
+local seeking = false
+local function ReplaySeeking()
+    local active = rawget(_G, 'ReplaySeekProgress') and ReplaySeekProgress() ~= nil
+    if active and not seeking and rawget(_G, 'MicrochipStopSpeech') then
+        MicrochipStopSpeech()
+    end
+    seeking = active
+    return active
 end
 
 function KokoroAvailable()
@@ -63,8 +78,9 @@ function Receive(sender, message, entry)
     local player = PlayerName()
     if player ~= '' and string.lower(sender) == string.lower(player) then return end
     local matched = Matching.Match(message.text, player, config.nicknames)
-    -- Only live, visible chat from someone else. Stay silent until we can identify the local client.
-    local speak = speech and player ~= '' and not SessionIsReplay() and (config.speechMode == 'all'
+    -- Replays deliver recorded player chat without a local participant. Skip catch-up during timeline jumps.
+    local replay = SessionIsReplay()
+    local speak = speech and (replay or player ~= '') and not (replay and ReplaySeeking()) and (config.speechMode == 'all'
         or (config.speechMode == 'allies' and message.to == 'allies')
         or (config.speechMode == 'mentions' and matched))
     local requested = (config.enabled or speak) and Requests.Detect(message.text)
@@ -103,6 +119,7 @@ end
 
 function Start()
     if timer and not IsDestroyed(timer) then return end
+    seeking = false
     if timer then batch, deadline, recent = nil, nil, {} end
     nextSimulation = nil
     local frame = GetFrame(0)
@@ -120,6 +137,8 @@ function Start()
     timer:SetNeedsFrameUpdate(true)
     timer.OnFrame = function()
         local config = Settings()
+        -- Stop a queued line even when the skipped section has no chat.
+        if config.speech and SessionIsReplay() then ReplaySeeking() end
         local now = GetSystemTimeSeconds()
         FlushDue(now)
         if not config.enabled or not config.simulation then nextSimulation = nil; return end
