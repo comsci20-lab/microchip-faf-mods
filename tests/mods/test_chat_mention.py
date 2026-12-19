@@ -82,6 +82,71 @@ class PopupDeliveryTests(unittest.TestCase):
         self.g.now = when
         self.g.timer.OnFrame(self.g.timer, 0.016)
 
+    def display(self, index):
+        for message in self.g.batches[index].values():
+            if message.onDisplay:
+                message.onDisplay()
+
+    def test_speech_waits_for_display_even_after_batch_is_queued(self):
+        self.mentions.Save(self.lua.table_from(dict(speech=True, showAll=True, speakNames=False)))
+        self.receive(0, 'Scout', 'first')
+        self.receive(3, 'Ally', 'second')
+        self.frame(5)
+        self.receive(6, 'Scout', 'third')
+        self.frame(11)
+        self.assertEqual(len(self.g.spoken), 0)
+        self.display(1)
+        self.assertEqual([v[1] for v in self.g.spoken.values()], ['first', 'second'])
+        self.display(2)
+        self.assertEqual(self.g.spoken[3][1], 'third')
+
+    def test_popup_reads_each_page_once_and_waits_for_previous_panel(self):
+        self.lua.execute("""
+            local function noop() end
+            local edge = setmetatable({Set=noop}, {__call=function() return 10 end})
+            local function control()
+                return setmetatable({Width=edge, Height=edge, Depth=edge, Top=edge},
+                    {__index=function() return noop end})
+            end
+            function GetFrame()
+                return {Width=function() return 800 end, Height=function() return 200 end,
+                    Top=function() return 0 end, GetTopmostDepth=function() return 10 end}
+            end
+            mods['/lua/ui/uiutil.lua'] = {CreateText=function(parent, text)
+                if text:find('1 / 2') then pager = parent end
+                return control()
+            end}
+            mods['/lua/maui/layouthelpers.lua'] = {ScaleNumber=function(n) return n end,
+                AtCenterIn=noop, AtLeftTopIn=noop, AtHorizontalCenterIn=noop}
+            mods['/lua/maui/group.lua'] = {Group=function() panel=control() return panel end}
+            mods['/lua/maui/bitmap.lua'] = {Bitmap=control}
+            mods['/lua/maui/text.lua'] = {WrapText=function(text) return {text} end}
+            function WARN(message) error(message) end
+        """)
+        self.g.loadMod((MOD / 'modules/popup.lua').read_text(), '/mods/Microchip-Chat-Mention/modules/popup.lua')
+        self.mentions.Save(self.lua.table_from(dict(speech=True, showAll=True, speakNames=False, sound=False, seconds=20)))
+        self.receive(0, 'Scout', 'first')
+        self.receive(1, 'Ally', 'second')
+        self.frame(5)
+        self.assertEqual([v[1] for v in self.g.spoken.values()], ['first'])
+        self.receive(6, 'Scout', 'third')
+        self.frame(11)
+        self.lua.execute("for i=1,2 do pager:HandleEvent({Type='ButtonPress'}) end")
+        self.assertEqual([v[1] for v in self.g.spoken.values()], ['first', 'second'])
+        self.lua.execute("now=32 panel:OnFrame() now=33 panel:OnFrame()")
+        self.assertEqual([v[1] for v in self.g.spoken.values()], ['first', 'second', 'third'])
+
+    def test_seek_cancels_speech_for_waiting_popup(self):
+        self.g.replay = True
+        self.mentions.Save(self.lua.table_from(dict(speech=True, showAll=True)))
+        self.receive(0, 'Scout', 'before')
+        self.lua.execute('function ReplaySeekProgress() return progress end progress = {}')
+        self.frame(1)
+        self.g.progress = None
+        self.frame(5)
+        self.display(1)
+        self.assertEqual(len(self.g.spoken), 0)
+
     def messages(self):
         return [[(m.sender, m.text, bool(m.matched)) for m in group.values()]
                 for group in self.g.batches.values()]
@@ -282,15 +347,20 @@ class PopupDeliveryTests(unittest.TestCase):
         self.mentions.Save(self.g.config)
         self.receive(0, 'Scout', '@L1C.x, e pls')
         self.frame(5)
+        self.display(1)
         self.assertEqual(self.g.spoken[1][1], 'Sky says, Lick, energy please')
         self.assertEqual(self.messages(), [[('Scout', '@L1C.x, e pls', False)]])
         self.assertEqual(self.g.batches[1][1].sender, 'Scout')
         self.g.replay = True
         self.receive(8, 'L1c.X', 'Scout, SCOUT_2, scouting, L1cZx gg')
+        self.frame(13)
+        self.display(2)
         self.assertEqual(self.g.spoken[2][1], 'Lick says, Sky, SCOUT_2, scouting, L1cZx good game')
         self.g.config.speakNames=False
         self.mentions.Save(self.g.config)
-        self.receive(12, 'Scout', 'L1c, t3 air')
+        self.receive(14, 'Scout', 'L1c, t3 air')
+        self.frame(19)
+        self.display(3)
         self.assertEqual(self.g.spoken[3][1], 'Short, tech three air')
 
     def test_voice_list_uses_engine_keys_and_keeps_saved_choice(self):
@@ -312,6 +382,7 @@ class PopupDeliveryTests(unittest.TestCase):
         for index, (text, _) in enumerate(lines):
             self.receive(index / 10, 'Scout', text)
         self.frame(6)
+        self.display(1)
         self.assertEqual([call[1] for call in self.g.spoken.values()], [spoken for _, spoken in lines])
         self.assertEqual([m.text for m in self.g.batches[1].values()], [text for text, _ in lines])
 
@@ -410,9 +481,11 @@ class PopupDeliveryTests(unittest.TestCase):
         self.receive(3, 'ME', 'Blue')
         self.g.FafOnline_Status = None
         self.receive(4, 'Ally', 'Blue, help')
+        self.frame(7)
+        self.display(1)
         self.mentions.Save(self.lua.table_from(dict(speech=True, speechMode='allies', speakNames=False)))
-        self.receive(5, 'Scout', 'public')
-        self.receive(6, 'Scout', 'gg', to='allies')
+        self.receive(8, 'Scout', 'public')
+        self.receive(9, 'Scout', 'gg', to='allies')
         self.assertEqual([line[1] for line in self.g.spoken.values()],
                          ['Scout says, Me, help', 'Ally says, Blue, help', 'good game'])
 
@@ -439,13 +512,16 @@ class PopupDeliveryTests(unittest.TestCase):
         self.mentions.Save(self.lua.table_from(dict(speech=True, speechMode='allies', speakNames=False)))
         self.receive(1, 'Scout', 'all')
         self.receive(2, 'Scout', 'help', to='allies')
+        self.assertEqual(self.g.spoken[1][1], 'help')
         self.mentions.Save(self.lua.table_from(dict(speech=True, speechMode='mentions', nicknames='Blue')))
-        self.receive(3, 'Scout', 'miss')
-        self.receive(4, 'Scout', 'Blue, here', to=1)
+        self.receive(8, 'Scout', 'miss')
+        self.receive(9, 'Scout', 'Blue, here', to=1)
+        self.frame(14)
+        self.display(1)
         self.g.stopped = False
         self.mentions.Save(self.lua.table_from({'speech': False}))
         self.assertTrue(self.g.stopped)
-        self.receive(5, 'Scout', 'Me again')
+        self.receive(15, 'Scout', 'Me again')
         self.assertEqual([v[1] for v in self.g.spoken.values()], ['help', 'Scout says, Blue, here'])
 
     def test_unsupported_engine_keeps_popups(self):

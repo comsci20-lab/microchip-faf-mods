@@ -6,6 +6,7 @@ local recent = {}
 local timer, nextSimulation
 local batch, deadline
 local batchSeconds = 5
+local speechGeneration = 0
 
 local function FlushDue(now)
     if deadline and now >= deadline then
@@ -23,6 +24,7 @@ end
 function Save(value)
     settings = Matching.Normalize(value)
     Prefs.SetToCurrentProfile('microchip_chat_mention', settings)
+    speechGeneration = speechGeneration + 1
     if rawget(_G, 'MicrochipStopSpeech') then MicrochipStopSpeech() end
     nextSimulation = nil
     if not settings.enabled then
@@ -47,8 +49,9 @@ end
 local seeking = false
 local function ReplaySeeking()
     local active = rawget(_G, 'ReplaySeekProgress') and ReplaySeekProgress() ~= nil
-    if active and not seeking and rawget(_G, 'MicrochipStopSpeech') then
-        MicrochipStopSpeech()
+    if active and not seeking then
+        speechGeneration = speechGeneration + 1
+        if rawget(_G, 'MicrochipStopSpeech') then MicrochipStopSpeech() end
     end
     seeking = active
     return active
@@ -93,6 +96,7 @@ function Receive(sender, message, entry)
     local key = sender .. '\0' .. tostring(message.Id or message.text) .. '\0' .. tostring(message.to)
     if recent[key] then return end
     recent[key] = now
+    local onDisplay
     if speak then
         -- The same line can arrive a second time without its sim ID.
         local spoken = 'speech\0' .. sender .. '\0' .. message.text .. '\0' .. tostring(message.to)
@@ -102,14 +106,24 @@ function Receive(sender, message, entry)
             local prefix = config.speakNames and ((pronunciation and pronunciation.say or sender) .. ' says, ') or ''
             local text = prefix .. Matching.SpokenText(message.text, requested, config.pronunciations)
             if string.len(text) > 2048 then text = prefix .. message.text end
-            Speak(text, config)
+            if popup then
+                -- A batch can wait behind another popup or span multiple pages.
+                local generation = speechGeneration
+                onDisplay = function()
+                    if generation == speechGeneration and not (replay and ReplaySeeking()) then
+                        Speak(text, config)
+                    end
+                end
+            else
+                Speak(text, config)
+            end
         end
     end
     if not popup then return end
     FlushDue(now)
     if not batch then batch, deadline = {}, now + batchSeconds end
     table.insert(batch, {
-        sender = sender, text = message.text, matched = matched,
+        sender = sender, text = message.text, matched = matched, onDisplay = onDisplay,
         showAll = config.showAll, target = entry.ArmyID, requests = requests,
         channel = message.to == 'allies' and 'ALLIES' or (type(message.to) == 'number' and 'PRIVATE' or 'ALL'),
         seconds = config.seconds,
@@ -132,6 +146,7 @@ function Start()
     timer:DisableHitTest()
     local onDestroy = timer.OnDestroy
     timer.OnDestroy = function(self)
+        speechGeneration = speechGeneration + 1
         if rawget(_G, 'MicrochipStopSpeech') then MicrochipStopSpeech() end
         if onDestroy then onDestroy(self) end
     end

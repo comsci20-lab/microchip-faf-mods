@@ -1,6 +1,6 @@
 name = 'microchipChatToaster'
 uid = '735e3254-ea09-47af-9340-4b98ff696f41'
-version = 17
+version = 18
 description = [[
 Hear chat in live games and replays, teach the voice how to say player names, and send resources from chat popups. Optional speech runs offline with a compatible Windows FAF RE build. Kokoro AI also needs the local voice helper.
 
@@ -14,6 +14,8 @@ Features
 - Set volume and speed, include sender names and test the voice before saving.
 - Recognise your name and custom nicknames. Ignore your own messages when your name is known.
 - Group messages received within five seconds into one popup.
+- Start reading each message when its popup page opens, even if another popup was ahead of it.
+- Read speech-only messages immediately. Revisiting a popup page does not repeat its speech.
 - Recognise mass and energy requests, including shorthand like 'e pls'.
 - Send 25%, 50%, 75% or 100% of your stored resource to the sender with one click.
 - Choose each resource once per request to prevent duplicate transfers.

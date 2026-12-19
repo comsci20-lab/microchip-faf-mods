@@ -100,8 +100,11 @@ ShowNext = function()
         playSound = playSound or message.sound
         local content = single and message.text or (message.sender .. ': ' .. message.text)
         local wrapped = Wrap(content, L.ScaleNumber(width - 48), Measure)
-        for _, line in ipairs(wrapped) do
-            table.insert(rows, {text = line, color = not single and message.matched and 'ffff8984' or 'fff1f6ff'})
+        for index, line in ipairs(wrapped) do
+            table.insert(rows, {
+                text = line, color = not single and message.matched and 'ffff8984' or 'fff1f6ff',
+                onDisplay = index == 1 and message.onDisplay or nil,
+            })
         end
         if message.requests and Requests.Eligible(message.target, message.sender) then
             lineHeight = math.max(lineHeight, 27)
@@ -140,6 +143,11 @@ ShowNext = function()
                 labels[i] = GiftRow(panel, row, y, width - 46, Active)
             elseif row then
                 labels[i] = Text(panel, row.text, fontSize, 23, y, row.color)
+                if row.onDisplay then
+                    local ok, problem = pcall(row.onDisplay)
+                    row.onDisplay = nil
+                    if not ok then WARN('Microchip chat toaster speech: ' .. tostring(problem)) end
+                end
             end
         end
     end
