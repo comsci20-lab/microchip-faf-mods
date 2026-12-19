@@ -139,7 +139,7 @@ class IconScaleTests(unittest.TestCase):
                 if string.find(path,'catalog.lua',1,true) then return {Icons=Icons} end
                 if string.find(path,'scales.lua',1,true) then return {Apply=Apply,Load=Load} end
                 if string.find(path,'uiutil.lua',1,true) then return ui end
-                if string.find(path,'layouthelpers.lua',1,true) then return {ScaleNumber=function(n) return n end,AtLeftTopIn=function() end} end
+                if string.find(path,'layouthelpers.lua',1,true) then return {ScaleNumber=function(n) return n end,AtLeftTopIn=function(c,p,x,y) c.x=x; c.y=y end} end
                 if string.find(path,'group.lua',1,true) then return {Group=control} end
                 if string.find(path,'bitmap.lua',1,true) then return {Bitmap=control} end
                 if string.find(path,'edit.lua',1,true) then return {Edit=function() local c=control(); table.insert(edits,c); return c end} end
@@ -155,6 +155,36 @@ class IconScaleTests(unittest.TestCase):
         ''')
         self.lua.execute((MOD / 'modules/panel.lua').read_text())
         self.lua.execute('panel=Open(GetFrame())')
+
+    def test_unit_search_groups_shared_icons(self):
+        self.open_panel()
+        count = self.lua.eval('''function(query)
+            edits[1]:SetText(query)
+            local _, total = scrollTarget:GetScrollValues(nil)
+            return total
+        end''')
+        for query, expected in [('DD', 1), ('Salem', 1), ('UEF Salem', 0),
+                                ('BB', 2), ('Battleship', 2), ('UEF Battleship', 1),
+                                ('Galaxy', 1), ('Tempest', 1)]:
+            with self.subTest(query=query):
+                self.assertEqual(count(query), expected)
+        for query in ('T2 Navy', 'AA', 'ASF', 'Strat', 'Mex', 'Pgen', 'Intie'):
+            self.assertGreater(count(query), 0, query)
+
+    def test_battleship_and_tempest_have_separate_sizes(self):
+        self.open_panel()
+        self.lua.execute('''
+            edits[1]:SetText('Galaxy')
+            edits[2]:SetText('170')
+            for _, c in ipairs(objects) do
+                if c.x == 611 and c.y == 19 then c:HandleEvent({Type='ButtonPress'}) end
+            end
+            edits[1]:SetText('Tempest')
+            edits[2]:SetText('225')
+            buttons.Apply.OnClick()
+        ''')
+        self.assertEqual(self.lua.eval('saved.icon_ship3_directfire'), 175)
+        self.assertEqual(self.lua.eval('saved.icon_tempest'), 225)
 
     def test_search_edit_apply_uses_visible_icon_key(self):
         self.open_panel()

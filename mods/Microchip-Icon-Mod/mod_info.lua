@@ -1,11 +1,14 @@
 name = "microchipIconMod"
 uid = "58dd831a-c322-4fca-a6c6-37a5d14f1fba"
-version = 4
+version = 5
 
 description = [[
-Make strategic bombers and air scouts easier to spot and adjust unit icons to suit your screen.
+Find strategic icons by unit or faction name and resize them to suit your screen. Live scaling requires the updated Microchip engine and UI Mod Tools.
 
 Features
+- Search by unit type, faction, tech level, unit name or nickname. Combine words in any order.
+- See which faction units share a size setting. T3 battleships and the experimental Tempest have separate controls.
+- Use shortcuts such as DD, BB, ASF, Mex, Pgen, AA, Intie and Strat.
 - Doubles the width and height of strategic bomber icons.
 - Adds outward lines to all three points of the air scout triangle.
 - Includes Caliber's full icon set with 150% icons for other units, designed for 1440p and higher.
@@ -13,7 +16,7 @@ Features
 - Save sizes to your player profile and restore them automatically each game.
 
 Configuration
-Use this instead of Calibers Complete Icons Mod. Open UI Mods Options > Microchip Icon Mod and click Apply to save. To restore the original sizes, click Reset Defaults and then Apply. Live scaling requires the updated Microchip engine and UI Mod Tools.
+Use this instead of Calibers Complete Icons Mod. Open UI Mods Options > Microchip Icon Mod and try Salem, T2 Navy or UEF Battleship. Enter a whole percentage or use the minus and plus buttons for five-point changes. Click Apply to save. To restore the original sizes, click Reset Defaults and then Apply. Live scaling requires the updated Microchip engine and UI Mod Tools.
 
 Mod Type
 UI only. Other players do not need to install this mod.
