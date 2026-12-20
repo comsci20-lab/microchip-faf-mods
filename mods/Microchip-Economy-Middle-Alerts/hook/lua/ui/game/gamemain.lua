@@ -5,8 +5,15 @@ ForkThread(function()
     local army = GetFocusArmy()
     if army < 1 then return end
 
-    local mass = Sound({ Bank = 'Interface', Cue = 'UI_Comm_UEF_In' })
-    local energy = Sound({ Bank = 'Interface', Cue = 'UI_Menu_Error_01' })
+    -- FAF mounts mod sound banks at startup. An install during a session may need a restart.
+    local bank = 'MicrochipEconomy'
+    local custom = DiskGetFileInfo('/sounds/' .. bank .. '.xsb') and DiskGetFileInfo('/sounds/' .. bank .. '.xwb')
+    local function Alert(cue, fallback)
+        if custom then return Sound({ Bank = bank, Cue = cue }) end
+        return Sound({ Bank = 'Interface', Cue = fallback })
+    end
+    local mass = Alert('LowMass', 'UI_Comm_UEF_In')
+    local energy = Alert('LowEnergy', 'UI_Menu_Error_01')
     local low = {}
 
     local function EnteredCritical(totals, resource)
@@ -28,8 +35,9 @@ ForkThread(function()
             -- Give energy priority and leave a gap before a simultaneous mass alert.
             if EnteredCritical(totals, 'ENERGY') then
                 PlaySound(energy)
+                -- The new cue contains both notes. Only the stock fallback needs a second beep.
                 WaitSeconds(0.4)
-                PlaySound(energy)
+                if not custom then PlaySound(energy) end
                 WaitSeconds(0.6)
             elseif EnteredCritical(totals, 'MASS') then
                 PlaySound(mass)

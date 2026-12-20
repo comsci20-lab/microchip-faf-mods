@@ -36,6 +36,16 @@ class PackageTests(unittest.TestCase):
         self.assertIn('Microchip-Eco-Sharing', notes)
         self.assertTrue((self.root / 'dist' / (result['archive'] + '.sha256')).exists())
 
+    def test_economy_alerts_include_both_sound_banks(self):
+        root = Path(__file__).resolve().parents[2]
+        mod = 'Microchip-Economy-Middle-Alerts'
+        tag = 'economy-alerts-v' + package.version(root, mod)
+        result, _ = package.build(root, tag, self.root / 'dist')
+        with zipfile.ZipFile(self.root / 'dist' / result['archive']) as z:
+            for ext, signature in [('xsb', b'SDBK'), ('xwb', b'WBND')]:
+                data = z.read(f'{mod}/sounds/MicrochipEconomy.{ext}')
+                self.assertEqual(data[:4], signature)
+
     def test_rejects_wrong_version_unknown_mod_and_tag_injection(self):
         for tag in ['eco-sharing-v5', 'unknown-v4', '../eco-sharing-v4', 'eco-sharing-v4;echo bad']:
             with self.assertRaises(ValueError):
