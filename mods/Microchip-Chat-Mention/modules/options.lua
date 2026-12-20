@@ -129,7 +129,7 @@ function Open(parent)
     Button('Names', 445, 8, ShowNames)
     Text('Read chat in live games and replays, even when popups are off.', 13, 22, 55)
     local speech = Check('Read incoming messages aloud', 83, config.speech)
-    local speakNames = Check('Say the sender\'s name first', 114, config.speakNames)
+    local speakNames = Check('Say names when the speaker changes', 114, config.speakNames)
 
     local Combo = import('/lua/ui/controls/combo.lua').Combo
     local function Choice(label, y, items, selected)

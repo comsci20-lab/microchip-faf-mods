@@ -277,11 +277,11 @@ class PopupDeliveryTests(unittest.TestCase):
         self.receive(1, 'Ally', 'need m')
         self.assertEqual(list(self.g.kokoro[1].values()), ['Ally says, need mass', 'af_heart', 55, -2, 2])
         self.g.busy = True
-        self.receive(2, 'Ally', 'busy')
+        self.receive(2, 'Scout', 'busy')
         self.assertEqual(len(self.g.spoken), 0)
         self.g.unavailable = True
         self.receive(3, 'Ally', 'e pls')
-        self.assertEqual(list(self.g.spoken[1].values()), ['Ally says, energy please', 2, 55, -2])
+        self.assertEqual(list(self.g.spoken[1].values()), ['energy please', 2, 55, -2])
         self.g.unavailable = self.g.busy = False
         self.mentions.Save(self.lua.table_from(dict(speech=True, speechEngine='windows', voice=1)))
         self.receive(4, 'Ally', 'selected')
@@ -451,6 +451,20 @@ class PopupDeliveryTests(unittest.TestCase):
         self.assertEqual(list(self.g.spoken[1].values()), ['Scout says, hello', 2, 65, -3])
         self.frame(8)
         self.assertEqual(self.messages(), [])
+
+    def test_names_follow_spoken_order_including_delayed_popups(self):
+        self.mentions.Save(self.lua.table_from(dict(speech=True, showAll=False)))
+        self.receive(1, 'Scout', 'hello')
+        self.receive(2, 'Ally', 'Me, look north')
+        self.receive(3, 'Me', 'ignored')
+        self.receive(4, 'SCOUT', 'still here')
+        self.receive(5, 'Ally', 'Me, look south')
+        self.frame(8)
+        self.display(1)
+        self.receive(9, 'Scout', 'ready')
+        self.assertEqual([line[1] for line in self.g.spoken.values()], [
+            'Scout says, hello', 'still here', 'Ally says, Me, look north', 'Me, look south', 'Scout says, ready',
+        ])
 
     def test_replay_speaks_recorded_chat_with_no_local_player(self):
         self.mock_kokoro()

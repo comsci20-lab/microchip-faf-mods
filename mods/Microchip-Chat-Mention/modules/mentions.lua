@@ -7,6 +7,13 @@ local timer, nextSimulation
 local batch, deadline
 local batchSeconds = 5
 local speechGeneration = 0
+local lastSpokenSender
+
+local function StopSpeech()
+    speechGeneration = speechGeneration + 1
+    lastSpokenSender = nil
+    if rawget(_G, 'MicrochipStopSpeech') then MicrochipStopSpeech() end
+end
 
 local function FlushDue(now)
     if deadline and now >= deadline then
@@ -24,8 +31,7 @@ end
 function Save(value)
     settings = Matching.Normalize(value)
     Prefs.SetToCurrentProfile('microchip_chat_mention', settings)
-    speechGeneration = speechGeneration + 1
-    if rawget(_G, 'MicrochipStopSpeech') then MicrochipStopSpeech() end
+    StopSpeech()
     nextSimulation = nil
     if not settings.enabled then
         batch, deadline = nil, nil
@@ -50,8 +56,7 @@ local seeking = false
 local function ReplaySeeking()
     local active = rawget(_G, 'ReplaySeekProgress') and ReplaySeekProgress() ~= nil
     if active and not seeking then
-        speechGeneration = speechGeneration + 1
-        if rawget(_G, 'MicrochipStopSpeech') then MicrochipStopSpeech() end
+        StopSpeech()
     end
     seeking = active
     return active
@@ -102,20 +107,29 @@ function Receive(sender, message, entry)
         local spoken = 'speech\0' .. sender .. '\0' .. message.text .. '\0' .. tostring(message.to)
         if not recent[spoken] then
             recent[spoken] = now
-            local pronunciation = config.pronunciations[string.lower(sender)]
-            local prefix = config.speakNames and ((pronunciation and pronunciation.say or sender) .. ' says, ') or ''
-            local text = prefix .. Matching.SpokenText(message.text, requested, config.pronunciations)
-            if string.len(text) > 2048 then text = prefix .. message.text end
+            local login = string.lower(sender)
+            local original = message.text
+            local text = Matching.SpokenText(original, requested, config.pronunciations)
+            -- Popups can wait behind spoken messages. Compare senders in playback order.
+            local function ReadMessage()
+                local prefix = ''
+                if config.speakNames and login ~= lastSpokenSender then
+                    local pronunciation = config.pronunciations[login]
+                    prefix = (pronunciation and pronunciation.say or sender) .. ' says, '
+                end
+                local body = string.len(prefix) + string.len(text) > 2048 and original or text
+                if Speak(prefix .. body, config) then lastSpokenSender = login end
+            end
             if popup then
                 -- A batch can wait behind another popup or span multiple pages.
                 local generation = speechGeneration
                 onDisplay = function()
                     if generation == speechGeneration and not (replay and ReplaySeeking()) then
-                        Speak(text, config)
+                        ReadMessage()
                     end
                 end
             else
-                Speak(text, config)
+                ReadMessage()
             end
         end
     end
@@ -146,8 +160,7 @@ function Start()
     timer:DisableHitTest()
     local onDestroy = timer.OnDestroy
     timer.OnDestroy = function(self)
-        speechGeneration = speechGeneration + 1
-        if rawget(_G, 'MicrochipStopSpeech') then MicrochipStopSpeech() end
+        StopSpeech()
         if onDestroy then onDestroy(self) end
     end
     timer:SetNeedsFrameUpdate(true)

@@ -1,6 +1,6 @@
 name = 'microchipChatToaster'
 uid = '735e3254-ea09-47af-9340-4b98ff696f41'
-version = 18
+version = 19
 description = [[
 Hear chat in live games and replays, teach the voice how to say player names, and send resources from chat popups. Optional speech runs offline with a compatible Windows FAF RE build. Kokoro AI also needs the local voice helper.
 
@@ -11,7 +11,8 @@ Features
 - Choose from 20 US and 8 UK English Kokoro voices with the updated engine and helper. Use an installed Windows voice directly or as a fallback.
 - Select a current or saved player, or type a name. Preview, save and remove custom pronunciations for senders and names in messages.
 - Hear common FAF shorthand as full words. Chat and popup text stay unchanged.
-- Set volume and speed, include sender names and test the voice before saving.
+- Hear the sender's name on the first message and whenever someone else speaks.
+- Set volume and speed, turn names on or off and test the voice before saving.
 - Recognise your name and custom nicknames. Ignore your own messages when your name is known.
 - Group messages received within five seconds into one popup.
 - Start reading each message when its popup page opens, even if another popup was ahead of it.
