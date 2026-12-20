@@ -151,4 +151,102 @@ class StampTests(unittest.TestCase):
         ''')
 
 
+class AssignmentTests(unittest.TestCase):
+    def setUp(self):
+        self.lua = LuaRuntime(unpack_returned_tuples=True)
+        self.lua.execute("""
+            tick, starts, broadcasts, avatarReads, lookups = 0, 0, 0, 0, 0
+            mappings, stamped, menus, UnitData = {}, {}, {}, {}
+            local function commander(army)
+                return { GetArmy=function() return army end, GetEntityId=function() return army end,
+                    IsDead=function() return false end, GetPosition=function() return {army,0,0} end }
+            end
+            units={commander(1), commander(2), commander(3)}
+            local function control() return {SetItem=function() end} end
+            local function noop() end
+            function import(path)
+                if string.find(path,'prefs.lua',1,true) then return {
+                    GetFromCurrentProfile=function() return mappings end,
+                    SetToCurrentProfile=function(_,v) assert(v==mappings) end} end
+                if string.find(path,'stamp.lua',1,true) then return {
+                    Beside=function(design,position)
+                        table.insert(stamped, design..position[1]); return true
+                    end} end
+                if string.find(path,'gamemain.lua',1,true) then return {
+                    RegisterChatFunc=function(fn,kind) received=fn; assert(kind=='MicrochipStampCommander') end} end
+                if string.find(path,'ChatController.lua',1,true) then return {FindClients=function() return {2} end} end
+                if string.find(path,'combo.lua',1,true) then return {Combo=function()
+                    local box=control(); box.AddItems=noop; table.insert(menus,box); return box
+                end} end
+                if string.find(path,'bitmap.lua',1,true) then return {Bitmap=function()
+                    return {Width={Set=noop},Height={Set=noop},SetSolidColor=noop}
+                end} end
+                if string.find(path,'popup.lua',1,true) then return {Popup=control} end
+                if string.find(path,'uiutil.lua',1,true) then return {CreateText=control,CreateButtonStd=control} end
+                return setmetatable({}, {__index=function() return noop end})
+            end
+            function GetFrame() return {} end
+            function GetArmiesTable()
+                return {armiesTable={{human=true,nickname='Me'}, {human=true,nickname='Ally'}, {human=true,nickname='Enemy'}}}
+            end
+            function GetFocusArmy() return 1 end
+            function GetArmyAvatars() avatarReads=avatarReads+1; return {units[1]} end
+            function IsAlly(_,army) return army~=3 end
+            function IsObserver() return false end
+            function GameTick() return tick end
+            function SessionIsMultiplayer() return multiplayer end
+            function SessionIsGameOver() return false end
+            function SessionSendChatMessage(players,msg)
+                assert(players[1]==2 and msg.id==1); broadcasts=broadcasts+1
+            end
+            function GetUnitById(id) lookups=lookups+1; return units[id] end
+            function GetRolloverInfo() return hover and {userUnit=hover} end
+            categories={COMMAND='command'}
+            function EntityCategoryContains() return true end
+            function WaitSeconds() coroutine.yield() end
+            function ForkThread(fn)
+                starts=starts+1; job=coroutine.create(fn); assert(coroutine.resume(job)); return job
+            end
+            function step(t) tick=t; assert(coroutine.resume(job)) end
+        """)
+        self.lua.execute((MOD / 'modules/assignments.lua').read_text())
+
+    def test_idle_multiplayer_broadcasts_once_then_restarts_on_assignment_edit(self):
+        self.lua.execute("""
+            multiplayer=true; Start(); step(1199); assert(avatarReads==0 and broadcasts==0)
+            step(1200); assert(broadcasts==1 and avatarReads==1 and coroutine.status(job)=='dead')
+            received('Ally',{id=2})
+            Open(); menus[2]:OnClick(2); assert(starts==2)
+            menus[2]:OnClick(3); step(1210)
+            assert(stamped[1]=='husky2' and broadcasts==1 and coroutine.status(job)=='dead')
+            menus[2]:OnClick(2); step(1220)
+            assert(not stamped[2] and broadcasts==1 and coroutine.status(job)=='dead')
+        """)
+
+    def test_unmapped_and_removed_assignments_do_not_poll(self):
+        self.lua.execute("""
+            Start(); assert(starts==0)
+            Open(); menus[2]:OnClick(2); step(1200)
+            menus[2]:OnClick(1); UnitData[2]={}; step(1300)
+            assert(coroutine.status(job)=='dead' and lookups==0 and not stamped[1])
+        """)
+
+    def test_ally_discovery_is_throttled_and_checks_reported_id(self):
+        self.lua.execute("""
+            mappings.ally='mc'; Start()
+            UnitData[3]={}; step(1200); step(1210); assert(lookups==1 and not stamped[1])
+            received('Ally',{id=3}); step(1220); assert(not stamped[1])
+            UnitData={[2]={}}; step(1300)
+            assert(stamped[1]=='mc2' and coroutine.status(job)=='dead')
+        """)
+
+    def test_enemy_requires_hover_and_skips_allied_lookup(self):
+        self.lua.execute("""
+            mappings.enemy='mc'; Start(); UnitData[3]={}; step(1200)
+            assert(lookups==0 and not stamped[1])
+            hover=units[3]; step(1210)
+            assert(stamped[1]=='mc3' and coroutine.status(job)=='dead')
+        """)
+
+
 if __name__=='__main__': unittest.main()

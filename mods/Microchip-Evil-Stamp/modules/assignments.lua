@@ -3,6 +3,7 @@ local Stamp = import('/mods/Microchip-Evil-Stamp/modules/stamp.lua')
 local key = 'microchip_player_stamps'
 local saved = Prefs.GetFromCurrentProfile(key) or {}
 local designs = {'none', 'mc', 'husky'}
+local worker, refresh
 
 function Open()
     local UI = import('/lua/ui/uiutil.lua')
@@ -41,6 +42,7 @@ function Open()
         stamps.OnClick = function(self, index)
             saved[selected] = index ~= 1 and designs[index] or nil
             Prefs.SetToCurrentProfile(key, saved)
+            if refresh then refresh() end
         end
         selectPlayer(1)
     end
@@ -50,9 +52,47 @@ function Open()
     close.OnClick = function() popup:Close() end
 end
 
+local function IsCommander(unit)
+    return unit and not unit:IsDead() and EntityCategoryContains(categories.COMMAND, unit)
+end
+
+-- Only look up commanders for outstanding assignments. Allied IDs are hints, not authority.
+local function FindTargets(pending, alliedIds, focus, avatars, canScan)
+    local targets, missing = {}, {}
+    for _, unit in ipairs(avatars) do
+        if pending[unit:GetArmy()] and IsCommander(unit) then targets[unit:GetArmy()] = unit end
+    end
+    local info = GetRolloverInfo()
+    local hover = info and info.userUnit
+    if IsCommander(hover) and pending[hover:GetArmy()] then targets[hover:GetArmy()] = hover end
+    for army in pairs(pending) do
+        if not targets[army] and army ~= focus and IsAlly(focus, army) then
+            local unit = alliedIds[army] and GetUnitById(alliedIds[army])
+            if IsCommander(unit) and unit:GetArmy() == army then
+                targets[army] = unit
+            elseif canScan then
+                missing[army] = true
+            end
+        end
+    end
+    if not next(missing) then return targets, false end
+    -- Only use allied records FAF delivered to this UI. Stop once every missing ally is found.
+    for id in pairs(UnitData or {}) do
+        local unit = GetUnitById(id)
+        local army = unit and unit:GetArmy()
+        if missing[army] and IsCommander(unit) then
+            alliedIds[army], targets[army], missing[army] = id, unit, nil
+            if not next(missing) then break end
+        end
+    end
+    return targets, true
+end
+
 function Start()
+    if worker then KillThread(worker); worker = nil end
     local done, alliedIds = {}, {}
-    local advertised = false
+    local pending
+    local advertise = SessionIsMultiplayer()
     local lastScan = -100
     local main = import('/lua/ui/game/gamemain.lua')
     main.RegisterChatFunc(function(sender, data)
@@ -64,65 +104,52 @@ function Start()
             end
         end
     end, 'MicrochipStampCommander')
-    ForkThread(function()
+    local function Watch()
         while not SessionIsGameOver() do
             WaitSeconds(1)
-            local focus = GetFocusArmy()
-            if GameTick() >= 1200 and focus > 0 and not IsObserver() then
-                local armies = GetArmiesTable().armiesTable
-                local targets = {}
-                local function consider(unit)
-                    if not unit or unit:IsDead() or not EntityCategoryContains(categories.COMMAND, unit) then return end
-                    local army = unit:GetArmy()
-                    local player = armies[army]
-                    if player and player.human and not done[army] and saved[string.lower(player.nickname)] then
-                        targets[army] = unit
-                    end
-                end
-                for _, unit in ipairs(GetArmyAvatars() or {}) do
-                    consider(unit)
-                    if not advertised and SessionIsMultiplayer() and unit:GetArmy() == focus
-                        and EntityCategoryContains(categories.COMMAND, unit) then
-                        advertised = true
-                        local allies = import('/lua/ui/game/chat/ChatController.lua').FindClients()
-                        if allies[1] then SessionSendChatMessage(allies, {
-                            Identifier='MicrochipStampCommander', id=unit:GetEntityId()}) end
-                    end
-                end
-                local pending, missingAlly = false, false
-                for army, player in pairs(armies) do
-                    if player.human and not done[army] and saved[string.lower(player.nickname)] then
-                        pending = true
-                        if IsAlly(focus, army) and army ~= focus and not alliedIds[army] then missingAlly = true end
-                    end
-                end
-                if pending then
-                    for army, id in pairs(alliedIds) do
-                        local unit = GetUnitById(id)
-                        if unit and unit:GetArmy() == army and IsAlly(focus, army) then consider(unit) end
-                    end
-                    -- UnitData contains records FAF has delivered to this UI. Use allied records only.
-                    if missingAlly and GameTick() - lastScan >= 100 then
-                        lastScan = GameTick()
-                        for id in pairs(UnitData or {}) do
-                            local unit = GetUnitById(id)
-                            if unit and IsAlly(focus, unit:GetArmy()) and not unit:IsDead()
-                                and EntityCategoryContains(categories.COMMAND, unit) then
-                                alliedIds[unit:GetArmy()] = id
-                                consider(unit)
-                            end
+            local tick, focus = GameTick(), GetFocusArmy()
+            if tick >= 1200 and focus > 0 and not IsObserver() then
+                if not pending then
+                    pending = {}
+                    if next(saved) then
+                        for army, player in pairs(GetArmiesTable().armiesTable) do
+                            if player.human and not done[army] then pending[army] = saved[string.lower(player.nickname)] end
                         end
                     end
-                    local info = GetRolloverInfo()
-                    if info then consider(info.userUnit) end
-                    for army, unit in pairs(targets) do
-                        if Stamp.Beside(saved[string.lower(armies[army].nickname)], unit:GetPosition()) then
-                            done[army] = true
+                end
+                if not advertise and not next(pending) then break end
+                local avatars = GetArmyAvatars() or {}
+                -- Other tracker users can have a mapping for us even when our own list is empty.
+                if advertise then
+                    for _, unit in ipairs(avatars) do
+                        if unit:GetArmy() == focus and IsCommander(unit) then
+                            advertise = false
+                            local allies = import('/lua/ui/game/chat/ChatController.lua').FindClients()
+                            if allies[1] then SessionSendChatMessage(allies, {
+                                Identifier='MicrochipStampCommander', id=unit:GetEntityId()}) end
                             break
                         end
                     end
                 end
+                if next(pending) then
+                    local targets, scanned = FindTargets(pending, alliedIds, focus, avatars, tick - lastScan >= 100)
+                    if scanned then lastScan = tick end
+                    for army, unit in pairs(targets) do
+                        if Stamp.Beside(pending[army], unit:GetPosition()) then
+                            done[army], pending[army] = true, nil
+                            break
+                        end
+                    end
+                end
+                if not advertise and not next(pending) then break end
             end
         end
-    end)
+        worker = nil
+    end
+    -- An edit in the picker wakes an idle watcher and invalidates its cached assignments.
+    refresh = function()
+        pending = nil
+        if not worker and (advertise or next(saved)) then worker = ForkThread(Watch) end
+    end
+    refresh()
 end

@@ -1,7 +1,7 @@
 local Prefs = import('/lua/user/prefs.lua')
 local Allocate = import('/mods/Microchip-Eco-Sharing/modules/allocation.lua')
 local settings, scores, lastSent = false, {}, {}
-local initialized, owner, lastTick = false, false, -1
+local initialized, listening, owner, lastTick = false, false, false, -1
 local lastRoundTick, lastRoundTime = false, false
 local status = 'Automatic sharing is off'
 
@@ -14,17 +14,11 @@ function Settings()
     return settings
 end
 
-function Save(value)
-    settings=value
-    Prefs.SetToCurrentProfile('microchip_eco_sharing', value)
-    status = value.enabled and 'Waiting for fresh allied economy data' or 'Automatic sharing is off'
-end
-
 function Status() return status end
 
-function SelectionCount(value)
+function SelectionCount(value, allies)
     local count = 0
-    for _, ally in ipairs(Allies()) do
+    for _, ally in ipairs(allies or Allies()) do
         local selected = value.targets[ally.name] or {}
         if selected.MASS or selected.ENERGY then count = count + 1 end
     end
@@ -65,19 +59,18 @@ function Allies()
 end
 
 local function Receive(data)
+    if not listening then return end
     local tick, focus = GameTick(), GetFocusArmy()
     if tick < lastTick or owner ~= focus then
         scores={}; lastSent={}; lastRoundTick=false; lastRoundTime=false
     end
     lastTick=tick; owner=focus
     if SessionIsReplay() or IsObserver() or focus < 1 then return end
-    -- This table is the same allied economy information the normal scoreboard displays.
-    for id, row in pairs(data or {}) do scores[id]={data=row,tick=tick} end
-    local current = Settings()
-    if not current.enabled then status='Automatic sharing is off'; return end
-    if SelectionCount(current) == 0 then
-        status='Choose Energy or Mass for at least one ally in ECO.'
-        return
+    -- Keep partial score updates fresh during the cooldown without allocating a wrapper per update.
+    for id, row in pairs(data or {}) do
+        local snapshot = scores[id] or {}
+        snapshot.data, snapshot.tick = row, tick
+        scores[id] = snapshot
     end
     local now = GetSystemTimeSeconds()
     -- One sharing round can include several allies, but rounds never run faster than
@@ -86,7 +79,12 @@ local function Receive(data)
         status='Waiting for the three-second sharing interval'
         return
     end
+    local current = Settings()
     local allies = Allies()
+    if SelectionCount(current, allies) == 0 then
+        status='Choose Energy or Mass for at least one ally in ECO.'
+        return
+    end
     local plan = Allocate.Plan(current,GetEconomyTotals(),allies,scores,tick,lastSent)
     local sent = false
     for _, gift in ipairs(plan) do
@@ -109,15 +107,33 @@ local function Receive(data)
     end
 end
 
+local function Listen(enabled)
+    if enabled and not listening then
+        listening = true
+        AddOnSyncHashedCallback(Receive,'Score','MicrochipEcoSharing')
+    elseif not enabled and listening then
+        listening = false
+        RemoveOnSyncHashedCallback('Score','MicrochipEcoSharing')
+    end
+end
+
+function Save(value)
+    settings = value
+    Prefs.SetToCurrentProfile('microchip_eco_sharing', value)
+    -- New recipients need fresh readings. Keep transfer cooldowns across edits and toggles.
+    scores = {}
+    status = value.enabled and 'Waiting for fresh allied economy data' or 'Automatic sharing is off'
+    Listen(initialized and value.enabled and not SessionIsReplay())
+end
+
 function Initialize()
     if initialized then return end
-    initialized=true
-    Settings()
-    AddOnSyncHashedCallback(Receive,'Score','MicrochipEcoSharing')
+    initialized = true
+    Listen(Settings().enabled and not SessionIsReplay())
 end
 
 function Stop()
-    if initialized then RemoveOnSyncHashedCallback('Score','MicrochipEcoSharing') end
+    Listen(false)
     initialized=false; settings=false; scores={}; lastSent={}; owner=false; lastTick=-1
     lastRoundTick=false; lastRoundTime=false
 end

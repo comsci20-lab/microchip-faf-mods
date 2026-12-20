@@ -1,6 +1,6 @@
 name = 'microchipEcoSharing'
 uid = 'c407ac64-761c-43c6-8479-39932eed28f2'
-version = 6
+version = 7
 description = [[
 Automatically share surplus mass and energy with teammates who have run out. Available in unranked games only.
 
@@ -8,7 +8,8 @@ Features
 - Keep separate reserves for mass and energy. Defaults are 60% mass and 75% energy.
 - Choose recipients separately for each resource.
 - Split surplus equally or prioritise allies by FAF rating. Reorder players manually or reset to rating order.
-- Check for empty stores every three seconds and skip outdated readings.
+- Check allied stores only while sharing is on. Wait for fresh readings after you change settings.
+- Leave at least three seconds between rounds of gifts and skip outdated readings.
 - Report requested gifts in allied chat. FAF confirms the amount received.
 
 Configuration

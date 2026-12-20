@@ -119,6 +119,42 @@ class RuntimeTests(unittest.TestCase):
             Initialize()
         ''')
 
+    def test_idle_and_replay_have_no_score_listener(self):
+        self.lua.execute('''
+            Stop(); saved.enabled=false; Initialize(); assert(receive==nil)
+            saved.enabled=true; Save(saved); assert(receive)
+            local stale=receive
+            saved.enabled=false; Save(saved); assert(receive==nil)
+            stale(data); assert(table.getn(sent)==0)
+            Stop(); replay=true; saved.enabled=true; Initialize(); assert(receive==nil)
+        ''')
+
+    def test_reenable_keeps_cooldown_and_requires_fresh_scores(self):
+        self.lua.execute('''
+            receive(data); assert(table.getn(sent)==1)
+            saved.enabled=false; Save(saved)
+            saved.enabled=true; Save(saved)
+            tick=110; now=11; receive(data); assert(table.getn(sent)==1)
+            saved.enabled=false; Save(saved)
+            saved.enabled=true; Save(saved)
+            tick=130; now=13; receive({}); assert(table.getn(sent)==1)
+            receive(data); assert(table.getn(sent)==2)
+        ''')
+
+    def test_only_one_roster_lookup_per_check_and_none_during_cooldown(self):
+        self.lua.execute('''
+            local roster=GetArmiesTable
+            local reads=0
+            function GetArmiesTable() reads=reads+1; return roster() end
+            data[2].resources.storage.storedMass=100
+            data[2].resources.storage.storedEnergy=100
+            receive(data); assert(reads==1 and table.getn(sent)==0)
+            data[2].resources.storage.storedMass=0
+            receive(data); assert(table.getn(sent)==1)
+            reads=0; tick=110; now=11; receive(data); assert(reads==0)
+            tick=130; now=13; receive({}); assert(table.getn(sent)==2)
+        ''')
+
     def test_enabled_without_selected_resources_is_explained(self):
         self.lua.execute('saved.targets.Ally={}; receive(data)')
         self.assertEqual(self.lua.eval('table.getn(sent)'), 0)
