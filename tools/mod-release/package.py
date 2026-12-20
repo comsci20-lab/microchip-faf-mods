@@ -11,7 +11,7 @@ MODS = {
     'chat-mention': ('Microchip-Chat-Mention', 'microchipChatToaster', 'Current FAF and UI Mod Tools for the options screen.'),
     'client-test': ('Microchip-Client-Test', 'microchipLocalClientTestRecorder', 'Diagnostic recorder; updated Microchip x64 engine for additional network metrics.'),
     'enemy-unit-alert': ('Microchip-Enemy-Unit-Alert', 'microchipEnemyUnitAlert', 'Unranked games only. All players need the same version installed. Install UI Mod Tools to configure your alerts.'),
-    'economy-alerts': ('Microchip-Economy-Middle-Alerts', 'microchipEconomyMiddleAlerts', 'FAF UI only. Restart the game to load the included mass and energy chimes. EconomyMiddle is optional.'),
+    'economy-alerts': ('Microchip-Economy-Middle-Alerts', 'microchipEconomyMiddleAlerts', 'FAF UI only. Restart the game to load the shared three-beep warning for low mass or energy. EconomyMiddle is optional.'),
     'eco-sharing': ('Microchip-Eco-Sharing', 'microchipEcoSharing', 'Unranked games only. All players need this simulation mod installed. Allied economy data must be available for automatic sharing.'),
     'logo-stamps': ('Microchip-Evil-Stamp', 'microchipLogoStamps', 'FAF with painting enabled in Interface options. Ctrl+Shift+L opens the picker.'),
     'connectivity': ('Microchip-F11-Lag-Connectivity-Screen', 'microchipAdvancedF11', 'Updated Microchip x64 engine for wait metrics; classic engines show unavailable timing.'),
