@@ -31,6 +31,7 @@ class IconScaleTests(unittest.TestCase):
                 }
             end
             function SavePreferences() disk = saved end
+            function ScfaUi_ShapeScale() error('Engine detection must not change UI scaling') end
             function SetStrategicIconScales(value)
                 calls=calls+1; payload=value; return accepted
             end
@@ -94,7 +95,7 @@ class IconScaleTests(unittest.TestCase):
             local native=SetStrategicIconScales
             local originalType=type
             type=function(value)
-                if value==native then return 'cfunction' end
+                if value==native or value==ScfaUi_ShapeScale then return 'cfunction' end
                 return originalType(value)
             end
             ok=Apply(Load(),false)
@@ -165,9 +166,35 @@ class IconScaleTests(unittest.TestCase):
         self.lua.execute((MOD / 'modules/panel.lua').read_text())
         self.lua.execute('panel=Open(GetFrame())')
 
+    def test_individual_controls_require_faf_re_even_if_a_scaling_function_exists(self):
+        self.lua.execute('ScfaUi_ShapeScale=nil; saved.icon_tempest=175')
+        self.open_panel()
+        self.assertEqual(self.lua.eval('#edits'), 1)
+        self.assertIsNotNone(self.lua.eval("buttons['150%']"))
+        self.lua.execute('''
+            ok, message=Apply({icon_tempest=250},true)
+            function OnFirstUpdate() end
+            function import(path) return _G end
+            function WARN(message) error(message) end
+        ''')
+        self.assertFalse(self.lua.globals().ok)
+        self.assertIn('FAF-RE', self.lua.globals().message)
+        self.lua.execute((MOD / 'hook/lua/ui/game/gamemain.lua').read_text())
+        self.lua.execute('OnFirstUpdate()')
+        self.assertEqual(self.lua.eval('calls + writes + optionWrites'), 0)
+        self.assertEqual(self.lua.eval('saved.icon_tempest'), 175)
+
+    def test_faf_re_without_individual_scaling_uses_global_presets(self):
+        self.lua.execute('SetStrategicIconScales=nil')
+        self.open_panel()
+        self.assertEqual(self.lua.eval('#edits'), 1)
+        self.lua.execute("buttons['200%'].OnClick(); buttons.Apply.OnClick()")
+        self.assertEqual(self.lua.eval('options.strat_icon_scale'), 2)
+        self.assertEqual(self.lua.eval('calls + writes'), 0)
+
     def test_classic_startup_keeps_custom_profile_and_user_bindings(self):
         self.lua.execute('''
-            SetStrategicIconScales=nil
+            ScfaUi_ShapeScale=nil; SetStrategicIconScales=nil
             saved.icon_bomber3_directfire=175
             options.strat_icon_scale=1.5
             function OnFirstUpdate() return 'ready' end
@@ -185,7 +212,7 @@ class IconScaleTests(unittest.TestCase):
         self.assertEqual(self.lua.eval('optionWrites + calls + writes'), 0)
 
     def test_classic_presets_use_faf_options_and_preserve_individual_sizes(self):
-        self.lua.execute('SetStrategicIconScales=nil; saved.icon_tempest=175; options.strat_icon_scale=2')
+        self.lua.execute('ScfaUi_ShapeScale=nil; SetStrategicIconScales=nil; saved.icon_tempest=175; options.strat_icon_scale=2')
         self.open_panel()
         self.assertEqual(self.lua.eval('#edits'), 1)  # search only
         self.lua.execute("edits[1]:SetText('Battleship'); buttons.Apply.OnClick()")

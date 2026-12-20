@@ -77,11 +77,11 @@ function Open(parent)
     Text(content, 'Microchip Icon Mod', 24, 20, 12, 'ffb8e5e9')
     if individual then
         saved, draft = Scales.Load(), Scales.Load()
-        Text(content, 'Individual sizes multiply the current FAF scale of ' .. globalPercent .. '%. Apply changes live.', 14, 20, 48)
+        Text(content, 'FAF-RE scales each icon relative to the current FAF scale of ' .. globalPercent .. '%. Apply changes live.', 14, 20, 48)
         Text(content, 'Search by name, faction or tier (e.g. T2 Navy, Salem, BB). One size per shared icon.', 13, 20, 70, 'ffb0bac6')
     else
         scaleLabel = Text(content, '', 16, 20, 47, 'ffb8e5e9')
-        Text(content, 'Classic FAF uses one size for all strategic icons, including pause and stun indicators.', 13, 20, 80, 'ffb0bac6')
+        Text(content, 'All icons scale together. Individual sizes require a FAF-RE build with per-icon scaling.', 13, 20, 80, 'ffb0bac6')
     end
     Text(content, 'Search', 14, 20, 105)
     local search = Input(content, 88, 101, 390, 64)

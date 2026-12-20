@@ -15,7 +15,7 @@ MODS = {
     'eco-sharing': ('Microchip-Eco-Sharing', 'microchipEcoSharing', 'Unranked games only. All players need this simulation mod installed. Allied economy data must be available for automatic sharing.'),
     'logo-stamps': ('Microchip-Evil-Stamp', 'microchipLogoStamps', 'FAF with painting enabled in Interface options. Ctrl+Shift+L opens the picker.'),
     'connectivity': ('Microchip-F11-Lag-Connectivity-Screen', 'microchipAdvancedF11', 'Updated Microchip x64 engine for wait metrics; classic engines show unavailable timing.'),
-    'icon-mod': ('Microchip-Icon-Mod', 'microchipIconMod', 'Ctrl+Shift+I opens settings. Classic FAF scales all icons together. The updated Microchip engine also supports individual sizes. UI Mod Tools is optional. Original icon credits remain in mod_info.lua.'),
+    'icon-mod': ('Microchip-Icon-Mod', 'microchipIconMod', 'Ctrl+Shift+I opens settings. Classic FAF scales all icons together. Individual resizing requires a FAF-RE build with per-icon scaling. UI Mod Tools is optional. Original icon credits remain in mod_info.lua.'),
     'offline-chat': ('Microchip-Offline-Chat', 'microchipOfflineChatTranslation', 'Compatible Microchip x64 engine, separately installed offline translator and language packs. This ZIP contains the UI mod only.'),
     'team-colours': ('Microchip-Team-Colour-Bands', 'microchipTeamColourBands', 'FAF. Display-only colour changes.'),
 }

@@ -3,9 +3,14 @@ local Prefs = import('/lua/user/prefs.lua')
 local prefix = '/mods/Microchip-Icon-Mod/custom-strategic-icons/'
 local preference = 'microchip_icon_scales'
 
-function HasIndividualScaling()
-    local kind = type(rawget(_G, 'SetStrategicIconScales'))
+local function HasBinding(name)
+    local kind = type(rawget(_G, name))
     return kind == 'function' or kind == 'cfunction'
+end
+
+function HasIndividualScaling()
+    -- FAF-RE reports the FAF game version too. Check its UI binding and the optional icon API separately.
+    return HasBinding('ScfaUi_ShapeScale') and HasBinding('SetStrategicIconScales')
 end
 
 -- Classic FAF owns this setting, including startup restore and profile saving.
@@ -56,7 +61,7 @@ function Apply(draft, save)
     local clean, problem = Validate(draft)
     if not clean then return false, problem end
     if not HasIndividualScaling() then
-        return false, 'Individual icon sizes require the updated Microchip engine.'
+        return false, 'Individual icon sizes require a FAF-RE build with per-icon scaling.'
     end
     local payload = {}
     for _, icon in ipairs(Catalog) do

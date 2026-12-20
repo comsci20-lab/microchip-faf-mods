@@ -1,9 +1,9 @@
 name = "microchipIconMod"
 uid = "58dd831a-c322-4fca-a6c6-37a5d14f1fba"
-version = 7
+version = 8
 
 description = [[
-Microchip Icon Mod combines Caliber's full set of strategic icons with Microchip's updates. In classic FAF you can resize all icons together. With the updated Microchip engine you can also resize individual icons. Both modes save your settings for future games.
+Microchip Icon Mod combines Caliber's full set of strategic icons with Microchip's updates. Resizing individual icons requires a FAF-RE build with per-icon scaling, such as Microchip's build. Classic FAF lets you resize all icons together. Both modes save your settings for future games.
 
 Features
 - Search by unit type, faction, tech level, unit name or nickname. Combine words in any order.
@@ -13,12 +13,12 @@ Features
 - Adds outward lines to all three points of the air scout triangle.
 - Includes Caliber's full icon set with 150% icons for other units, designed for 1440p and higher.
 - Classic FAF lets you choose 100%, 150% or 200% for all strategic icons, including pause and stun indicators.
-- The updated Microchip engine lets you set each icon from 25% to 400% of its size at the current FAF scale.
+- Individual size controls appear only when the mod detects FAF-RE with per-icon scaling. Set each icon from 25% to 400% of its size at the current FAF scale.
 - Apply changes during a game. Switching to classic FAF keeps your individual settings for when you switch back.
 
 Configuration
 Enable this mod instead of Calibers Complete Icons Mod. Press Ctrl+Shift+I in a game to open the settings. If you have UI Mod Tools, you can also open UI Mods Options > Microchip Icon Mod.
-Search for a unit such as Salem or try T2 Navy or UEF Battleship. In classic FAF, pick one size for all icons. On the updated Microchip engine, enter a whole percentage or use the minus and plus buttons. Click Apply to save. Reset Defaults followed by Apply restores 100% for the current mode.
+Search for a unit such as Salem or try T2 Navy or UEF Battleship. If you see the 100%, 150% and 200% buttons, choose one size for all icons. On supported FAF-RE builds, enter a whole percentage beside each icon or use the minus and plus buttons. Click Apply to save. Reset Defaults followed by Apply restores 100% for the current mode.
 
 Mod Type
 UI only. Other players do not need to install this mod.
