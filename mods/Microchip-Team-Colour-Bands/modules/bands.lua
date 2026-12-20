@@ -7,7 +7,7 @@ Player = 'ff436eee'
 Neutral = 'ffdeb887'
 
 local active = false
-local colours = {}
+local colours, named = {}, {}
 local listeners = {}
 
 function Settings()
@@ -97,7 +97,14 @@ end
 function SetActive(on, map)
     active = on and true or false
     colours = active and (map or Calculate()) or {}
-    for _, fn in listeners do pcall(fn, active) end
+    -- Build the name index alongside each new palette, before listeners redraw.
+    named = {}
+    if active then
+        for index, army in pairs(GetArmiesTable().armiesTable or {}) do
+            if army.nickname and not named[army.nickname] then named[army.nickname] = colours[index] end
+        end
+    end
+    for _, fn in ipairs(listeners) do pcall(fn, active) end
 end
 
 function IsActive() return active end
@@ -107,11 +114,7 @@ function ColourForArmy(index)
 end
 
 function ColourForName(name)
-    if not active or not name then return nil end
-    for index, army in GetArmiesTable().armiesTable or {} do
-        if army.nickname == name then return colours[index] end
-    end
-    return nil
+    return named[name]
 end
 
 function OnChange(fn) table.insert(listeners, fn) end

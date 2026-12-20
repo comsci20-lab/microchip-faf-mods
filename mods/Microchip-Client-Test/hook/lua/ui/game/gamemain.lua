@@ -4,13 +4,20 @@ local recordingThread
 function CreateUI(isReplay)
     local result = originalCreateUI(isReplay)
     if recordingThread then KillThread(recordingThread); recordingThread = nil end
-    if isReplay or not SessionIsMultiplayer() or not GetPreference('microchip_client_test_recording', false) then
+    if isReplay or not SessionIsMultiplayer() then return result end
+    local mode = GetPreference('microchip_client_test_recording', false)
+    if mode ~= true and mode ~= 'detailed' and mode ~= 'light' then return result end
+    -- The same profile may be shared with classic FAF, where only the mod can record.
+    if GetPreference('microchip_network_diagnostics', false) and DiskGetFileInfo
+        and DiskGetFileInfo('/scfa/lua/diagnostics/networkrecorder.lua') then
         return result
     end
+    local light = mode == 'light'
+    local interval = light and 5 or 2
     recordingThread = ForkThread(function()
-        local recorder = import('/mods/Microchip-Client-Test/modules/networkrecorder.lua').New()
+        local recorder = import('/mods/Microchip-Client-Test/modules/networkrecorder.lua').New(light)
         local seenClients, startupWaits = false, 0
-        LOG('MicrochipNetDiag START interval_seconds=2; passive local recording, not a lag diagnosis')
+        LOG('MicrochipNetDiag START interval_seconds=' .. interval .. '; passive local recording, not a lag diagnosis')
         while true do
             local ok, clients = pcall(GetSessionClients)
             if ok and type(clients) == 'table' and next(clients) ~= nil then
@@ -24,7 +31,7 @@ function CreateUI(isReplay)
                 if seenClients or startupWaits >= 30 then break end
                 startupWaits = startupWaits + 1
             end
-            WaitSeconds(2)
+            WaitSeconds(seenClients and interval or 2)
         end
         LOG('MicrochipNetDiag STOP')
     end)

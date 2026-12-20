@@ -104,15 +104,16 @@ class F11Tests(unittest.TestCase):
             'waitPercent': 2, 'longestWaitMs': 100, 'gameWaitSeconds': 120, 'gameWaitPercent': 25})
         g = self.lua.globals(); g.snapshot = c; g.core = self.core
         self.lua.execute("""
-            texts = {}; buttons = {}
+            texts = {}; buttons = {}; writes = 0
             function bound(value)
                 return setmetatable({value=value or 0, Set=function(self,v) self.value=v end},
                     {__call=function(self) return self.value end})
             end
             function control()
                 local c={Width=bound(1600), Height=bound(860), Depth=bound(0)}
-                c.SetText=function(self,t) self.text=t end
-                c.SetColor=function() end; c.Show=function() end; c.Hide=function() end
+                c.SetText=function(self,t) self.text=t; writes=writes+1 end
+                c.SetColor=function() writes=writes+1 end
+                c.Show=c.SetColor; c.Hide=c.SetColor
                 c.Destroy=function() destroyed=true end; c.GetTopmostDepth=function() return 20 end
                 return c
             end
@@ -146,8 +147,39 @@ class F11Tests(unittest.TestCase):
         self.assertIn('30.0s', text)
         self.assertIn('Ping', text)
         self.assertIn('Wait timing unavailable: requires the updated faf-re engine.', text)
+        g.writes = 0
+        g.PingUpdate()
+        self.assertEqual(g.writes, 0)
+        c[2]['ping'] = 35
+        g.PingUpdate()
+        self.assertEqual(g.writes, 1)
+        self.assertIn('35 ms', [v['text'] for _, v in g.texts.items()])
         g.CloseWindow()
         self.assertTrue(g.reset and g.killed and g.destroyed)
+
+    def test_team_band_name_index_refreshes_on_palette_changes(self):
+        self.lua.execute('''
+            function import() return {} end
+            calls = 0
+            function GetArmiesTable()
+                calls = calls+1
+                return {armiesTable={{nickname='Alice'}, {nickname='Bob'}}}
+            end
+        ''')
+        path = ROOT / 'mods/Microchip-Team-Colour-Bands/modules/bands.lua'
+        self.lua.execute(path.read_text(encoding='utf-8-sig'))
+        g = self.lua.globals()
+        g.SetActive(True, self.lua.table_from(['blue', 'green']))
+        for _ in range(10):
+            self.assertEqual(g.ColourForName('Bob'), 'green')
+            self.assertEqual(g.ColourForName('Alice'), 'blue')
+            self.assertIsNone(g.ColourForName('Unknown'))
+        self.assertEqual(g.calls, 1)
+        g.SetActive(True, self.lua.table_from(['blue', 'red']))
+        self.assertEqual(g.ColourForName('Bob'), 'red')
+        g.SetActive(False)
+        self.assertIsNone(g.ColourForName('Bob'))
+        self.assertEqual(g.calls, 2)
 
     def test_total_wait_uses_whole_game_not_rolling_window(self):
         c = self.clients(bridge=False)

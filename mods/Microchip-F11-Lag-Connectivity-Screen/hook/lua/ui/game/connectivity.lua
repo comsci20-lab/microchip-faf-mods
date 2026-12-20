@@ -21,6 +21,18 @@ local function WaitColor(value)
     if value < 500 then return 'ffffaa33' end
     return 'ffff5555'
 end
+-- Each control keeps its own last rendered value, so reordering players
+-- still updates the right cells and reopening starts with a fresh cache.
+local function SetText(label, value)
+    if label.microchipText == value then return end
+    label:SetText(value)
+    label.microchipText = value
+end
+local function SetColour(label, value)
+    if label.microchipColour == value then return end
+    label:SetColor(value)
+    label.microchipColour = value
+end
 function PingUpdate()
     local clients = getClients() or {}
     local labels = tracker:Update(clients, GetSystemTimeSeconds())
@@ -31,9 +43,9 @@ function PingUpdate()
         if client['local'] then
             local rate = LagLinks.MaxSpeed(client)
             local isSlowest = rate and slowest and rate == slowest
-            localRow:SetText(tostring(client.name or 'You') .. ' (You) - Local player - max speed '
+            SetText(localRow, tostring(client.name or 'You') .. ' (You) - Local player - max speed '
                 .. LagLinks.FormatSpeed(rate) .. (isSlowest and '  (slowest)' or ''))
-            localRow:SetColor(isSlowest and 'ffff5555' or 'ffffffff')
+            SetColour(localRow, isSlowest and 'ffff5555' or 'ffffffff')
             local data = client.fafReNetwork or {}
             observed = data.waitObservedSeconds or 0
         end
@@ -41,40 +53,43 @@ function PingUpdate()
     for index, slot in ipairs(rows) do
         local item = ranked[index]
         if item then
-            slot.bg:Show()
+            if not slot.visible then slot.visible = true; slot.bg:Show() end
             local client = item.client
-            slot.name:SetText(tostring(index) .. '  ' .. string.sub(tostring(client.name or 'Player'), 1, 25))
-            slot.note:SetText(labels[item.id] or '')
-            slot.note:SetColor('ffffaa66')
+            SetText(slot.name, tostring(index) .. '  ' .. string.sub(tostring(client.name or 'Player'), 1, 25))
+            SetText(slot.note, labels[item.id] or '')
+            SetColour(slot.note, 'ffffaa66')
             local band = Bands and Bands.ColourForName(client.name)
-            slot.name:SetColor(client.connected and (band or 'ffffffff') or 'ffff5555')
-            slot.recent:SetText(item.measured and LagLinks.FormatWaitDuration(item.recentWaitSeconds) or '--')
-            slot.percent:SetText(item.measured and string.format('%.1f%%', item.percent) or '--')
-            slot.longest:SetText(item.measured and string.format('%.0f ms', item.longest) or '--')
+            SetColour(slot.name, client.connected and (band or 'ffffffff') or 'ffff5555')
+            SetText(slot.recent, item.measured and LagLinks.FormatWaitDuration(item.recentWaitSeconds) or '--')
+            SetText(slot.percent, item.measured and string.format('%.1f%%', item.percent) or '--')
+            SetText(slot.longest, item.measured and string.format('%.0f ms', item.longest) or '--')
             local recentColor = item.measured and (item.percent < 1 and 'ff66ff66' or item.percent < 5 and 'ffffff66' or item.percent < 15 and 'ffffaa33' or 'ffff5555') or 'ffaaaaaa'
-            slot.recent:SetColor(recentColor)
-            slot.percent:SetColor(recentColor)
-            slot.longest:SetColor(item.measured and WaitColor(item.longest) or 'ffaaaaaa')
+            SetColour(slot.recent, recentColor)
+            SetColour(slot.percent, recentColor)
+            SetColour(slot.longest, item.measured and WaitColor(item.longest) or 'ffaaaaaa')
             local g = item.gamePercent
-            slot.game:SetText(g and string.format('%.1f%%', g) or '--')
-            slot.game:SetColor(g and (g < 1 and 'ff66ff66' or g < 5 and 'ffffff66' or g < 15 and 'ffffaa33' or 'ffff5555') or 'ffaaaaaa')
-            slot.average:SetText(item.averageWaitMs and string.format('%.0f ms', item.averageWaitMs) or '--')
-            slot.average:SetColor(item.averageWaitMs and 'ffffffff' or 'ffaaaaaa')
-            slot.total:SetText(LagLinks.FormatWaitDuration(item.totalWaitSeconds))
-            slot.total:SetColor(item.totalWaitSeconds and 'ffffffff' or 'ffaaaaaa')
+            SetText(slot.game, g and string.format('%.1f%%', g) or '--')
+            SetColour(slot.game, g and (g < 1 and 'ff66ff66' or g < 5 and 'ffffff66' or g < 15 and 'ffffaa33' or 'ffff5555') or 'ffaaaaaa')
+            SetText(slot.average, item.averageWaitMs and string.format('%.0f ms', item.averageWaitMs) or '--')
+            SetColour(slot.average, item.averageWaitMs and 'ffffffff' or 'ffaaaaaa')
+            SetText(slot.total, LagLinks.FormatWaitDuration(item.totalWaitSeconds))
+            SetColour(slot.total, item.totalWaitSeconds and 'ffffffff' or 'ffaaaaaa')
             local ping = client.ping
             local hasPing = client.connected and type(ping) == 'number' and ping == ping and ping >= 0 and ping < 1000000
-            slot.ping:SetText(hasPing and string.format('%.0f ms', ping) or '--')
-            slot.ping:SetColor(hasPing and (ping < 200 and 'ff66ff66' or ping < 400 and 'ffffff66' or 'ffff5555') or 'ffaaaaaa')
+            SetText(slot.ping, hasPing and string.format('%.0f ms', ping) or '--')
+            SetColour(slot.ping, hasPing and (ping < 200 and 'ff66ff66' or ping < 400 and 'ffffff66' or 'ffff5555') or 'ffaaaaaa')
             local rate = LagLinks.MaxSpeed(client)
             local isSlowest = rate and slowest and rate == slowest
-            slot.speed:SetText(LagLinks.FormatSpeed(rate) .. (isSlowest and '  slowest' or ''))
-            slot.speed:SetColor(isSlowest and 'ffff5555' or rate and 'ffffffff' or 'ffaaaaaa')
-        else slot.bg:Hide() end
+            SetText(slot.speed, LagLinks.FormatSpeed(rate) .. (isSlowest and '  slowest' or ''))
+            SetColour(slot.speed, isSlowest and 'ffff5555' or rate and 'ffffffff' or 'ffaaaaaa')
+        elseif slot.visible ~= false then
+            slot.visible = false
+            slot.bg:Hide()
+        end
     end
-    if observed <= 0 then notice:SetText('Wait timing unavailable: requires the updated faf-re engine.')
-    elseif observed < 29.9 then notice:SetText(string.format('Collecting wait history: %.0f / 30 seconds. Shared waits can overlap.', observed))
-    else notice:SetText('Most total wait first. Shared waits overlap; network or CPU delays can cause waits.') end
+    if observed <= 0 then SetText(notice, 'Wait timing unavailable: requires the updated faf-re engine.')
+    elseif observed < 29.9 then SetText(notice, string.format('Collecting wait history: %.0f / 30 seconds. Shared waits can overlap.', observed))
+    else SetText(notice, 'Most total wait first. Shared waits overlap; network or CPU delays can cause waits.') end
 end
 function CloseWindow()
     if worker then KillThread(worker); worker = nil end
