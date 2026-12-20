@@ -44,7 +44,7 @@ class PopupDeliveryTests(unittest.TestCase):
             function makeTimer()
                 local coord = {Set = function() end}
                 timer = {Left=coord, Top=coord, Width=coord, Height=coord,
-                         DisableHitTest=function() end, SetNeedsFrameUpdate=function() end}
+                         DisableHitTest=function() end, SetNeedsFrameUpdate=function(self,on) self.running=on end}
                 return timer
             end
             mods = {
@@ -54,7 +54,7 @@ class PopupDeliveryTests(unittest.TestCase):
                 },
                 ['/lua/maui/group.lua'] = {Group=makeTimer},
                 ['/mods/Microchip-Chat-Mention/modules/popup.lua'] = {
-                    PushBatch = function(messages) table.insert(batches, messages) end,
+                    PushBatch = function(messages, count) omitted=count; table.insert(batches, messages) end,
                     Push = function(message) table.insert(batches, {message}) end,
                     Clear = function() batches = {} end
                 },
@@ -100,12 +100,14 @@ class PopupDeliveryTests(unittest.TestCase):
         self.display(2)
         self.assertEqual(self.g.spoken[3][1], 'third')
 
-    def test_popup_reads_each_page_once_and_waits_for_previous_panel(self):
+    def mock_popup(self):
         self.lua.execute("""
             local function noop() end
             local edge = setmetatable({Set=noop}, {__call=function() return 10 end})
+            drawn, fades, writes = {}, 0, 0
             local function control()
-                return setmetatable({Width=edge, Height=edge, Depth=edge, Top=edge},
+                return setmetatable({Width=edge, Height=edge, Depth=edge, Top=edge,
+                    SetText=function() writes=writes+1 end, SetAlpha=function() fades=fades+1 end},
                     {__index=function() return noop end})
             end
             function GetFrame()
@@ -113,6 +115,7 @@ class PopupDeliveryTests(unittest.TestCase):
                     Top=function() return 0 end, GetTopmostDepth=function() return 10 end}
             end
             mods['/lua/ui/uiutil.lua'] = {CreateText=function(parent, text)
+                table.insert(drawn, text)
                 if text:find('1 / 2') then pager = parent end
                 return control()
             end}
@@ -124,6 +127,9 @@ class PopupDeliveryTests(unittest.TestCase):
             function WARN(message) error(message) end
         """)
         self.g.loadMod((MOD / 'modules/popup.lua').read_text(), '/mods/Microchip-Chat-Mention/modules/popup.lua')
+
+    def test_popup_reads_each_page_once_and_waits_for_previous_panel(self):
+        self.mock_popup()
         self.mentions.Save(self.lua.table_from(dict(speech=True, showAll=True, speakNames=False, sound=False, seconds=20)))
         self.receive(0, 'Scout', 'first')
         self.receive(1, 'Ally', 'second')
@@ -135,6 +141,79 @@ class PopupDeliveryTests(unittest.TestCase):
         self.assertEqual([v[1] for v in self.g.spoken.values()], ['first', 'second'])
         self.lua.execute("now=32 panel:OnFrame() now=33 panel:OnFrame()")
         self.assertEqual([v[1] for v in self.g.spoken.values()], ['first', 'second', 'third'])
+
+    def test_show_all_overflow_preserves_requests_mentions_and_text_order(self):
+        self.mock_popup()
+        self.mentions.Save(self.lua.table_from(dict(speech=True, showAll=True, speakNames=False, seconds=120)))
+        lines = ['intro', 'Me help', 'ordinary one', 'need mass', 'ordinary two', 'third', 'fourth', 'fifth']
+        for i, text in enumerate(lines):
+            self.receive(6 * i, 'Scout', text)
+            self.frame(6 * i + 5)
+        self.assertEqual(len(self.g.history), len(lines))
+        self.assertEqual(len(self.g.spoken), 1)
+        self.lua.execute('for i=1,6 do now=now+121 panel:OnFrame() now=now+1 panel:OnFrame() end')
+        self.assertIn('Scout  (+2 in chat)', list(self.g.drawn.values()))
+        self.assertEqual([text for text in self.g.drawn.values() if text in lines],
+                         ['intro', 'Me help', 'need mass', 'third', 'fourth', 'fifth'])
+        self.assertEqual([line[1] for line in self.g.spoken.values()], ['intro'])
+
+    def test_ordinary_message_cannot_evict_a_full_queue_of_mentions(self):
+        self.mock_popup()
+        self.mentions.Save(self.lua.table_from(dict(speech=True, showAll=True, speakNames=False, seconds=120)))
+        for i in range(6):
+            self.receive(6 * i, 'Scout', 'Me help ' + str(i))
+            self.frame(6 * i + 5)
+        self.receive(36, 'Scout', 'ordinary')
+        self.frame(41)
+        self.lua.execute('for i=1,6 do now=now+121 panel:OnFrame() now=now+1 panel:OnFrame() end')
+        self.assertIn('Scout  (+1 in chat)', list(self.g.drawn.values()))
+        self.assertEqual([text for text in self.g.drawn.values() if text.startswith('Me help') or text == 'ordinary'],
+                         ['Me help ' + str(i) for i in range(6)])
+        self.assertEqual([line[1] for line in self.g.spoken.values()], ['Me help 0'])
+
+    def test_popup_speech_age_is_checked_for_each_line_at_display(self):
+        self.mentions.Save(self.lua.table_from(dict(speech=True, showAll=True)))
+        self.receive(1, 'Scout', 'too old')
+        self.receive(2, 'Scout', 'at limit')
+        self.receive(3, 'Scout', 'new')
+        self.frame(6)
+        self.assertEqual(len(self.g.spoken), 0)
+        self.g.now = 37
+        self.display(1)
+        self.assertEqual([line[1] for line in self.g.spoken.values()], ['Scout says, at limit', 'new'])
+        self.assertEqual([line.text for line in self.g.batches[1].values()], ['too old', 'at limit', 'new'])
+
+    def test_single_burst_is_bounded_and_keeps_priority_messages(self):
+        self.receive(0, 'Scout', 'Me help')
+        self.receive(0, 'Scout', 'need mass')
+        for i in range(40):
+            self.receive(1, 'Scout', 'ordinary ' + str(i))
+        self.frame(5)
+        self.assertEqual(len(self.g.history), 42)
+        self.assertEqual(self.g.omitted, 22)
+        self.assertEqual([item.text for item in self.g.batches[1].values()],
+                         ['Me help', 'need mass'] + ['ordinary ' + str(i) for i in range(22, 40)])
+
+    def test_timer_and_animation_only_run_when_needed(self):
+        self.mock_popup()
+        self.assertFalse(self.g.timer.running)
+        self.receive(0, 'Scout', 'hello')
+        self.assertTrue(self.g.timer.running)
+        self.frame(5)
+        self.assertFalse(self.g.timer.running)
+        self.lua.execute('now=5.5 panel:OnFrame()')
+        writes, fades = self.g.writes, self.g.fades
+        self.lua.execute('now=5.8 panel:OnFrame()')
+        self.assertEqual((self.g.writes, self.g.fades), (writes, fades))
+        self.lua.execute('now=6.5 panel:OnFrame()')
+        self.assertEqual((self.g.writes, self.g.fades), (writes + 1, fades))
+        self.mentions.Save(self.lua.table_from(dict(simulation=True)))
+        self.assertTrue(self.g.timer.running)
+        self.mentions.Save(self.lua.table_from(dict(enabled=False)))
+        self.assertFalse(self.g.timer.running)
+        self.g.replay = True
+        self.mentions.Save(self.lua.table_from(dict(enabled=False, speech=True)))
+        self.assertTrue(self.g.timer.running)
 
     def test_seek_cancels_speech_for_waiting_popup(self):
         self.g.replay = True

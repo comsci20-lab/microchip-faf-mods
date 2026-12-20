@@ -4,7 +4,8 @@ local Group = import('/lua/maui/group.lua').Group
 local Bitmap = import('/lua/maui/bitmap.lua').Bitmap
 local Wrap = import('/lua/maui/text.lua').WrapText
 local Requests = import('/mods/Microchip-Chat-Mention/modules/requests.lua')
-local current, queue = nil, {}
+local current, queue, skipped = nil, {}, 0
+local queueLimit = 5
 local openingTime, closingTime = 0.36, 0.22
 
 local function Clamp(value) return math.max(0, math.min(1, value)) end
@@ -32,7 +33,7 @@ local function Text(parent, value, size, x, y, color)
 end
 
 function Clear()
-    queue = {}
+    queue, skipped = {}, 0
     if current and not IsDestroyed(current) then current:Destroy() end
     current = nil
 end
@@ -126,6 +127,10 @@ ShowNext = function()
     background.Depth:Set(panel.Depth() - 1); background:DisableHitTest()
     Box(panel, 0, 0, 4, height, accent):DisableHitTest()
     local heading = single and first.sender or (tostring(table.getn(messages)) .. ' chat messages')
+    if skipped > 0 then
+        heading = heading .. '  (+' .. skipped .. ' in chat)'
+        skipped = 0
+    end
     Text(panel, heading, 12, 23, 12, accent)
     local born, closing = GetSystemTimeSeconds(), nil
     local expires = born + openingTime + first.seconds
@@ -182,19 +187,31 @@ ShowNext = function()
         elseif event.Type == 'MouseExit' then self:SetSolidColor('ff1d2b3b') end
         return false
     end
+    local lastSecond, lastWidth, settled
     panel:SetNeedsFrameUpdate(true)
     panel.OnFrame = function(self, delta)
         local now = GetSystemTimeSeconds()
         local remaining = math.max(0, math.min(first.seconds, expires - now))
-        countdown:SetText(tostring(math.ceil(remaining)) .. 's left')
-        progress.Width:Set(L.ScaleNumber((width - 4) * remaining / first.seconds))
+        local seconds = math.ceil(remaining)
+        if seconds ~= lastSecond then
+            lastSecond = seconds
+            countdown:SetText(tostring(seconds) .. 's left')
+        end
+        local pixels = math.floor(L.ScaleNumber((width - 4) * remaining / first.seconds) + 0.5)
+        if pixels ~= lastWidth then
+            lastWidth = pixels
+            progress.Width:Set(pixels)
+        end
         if remaining == 0 then Close(now) end
+        -- Once open, only the countdown and progress bar change.
+        if settled and not closing then return end
         if closing then
             local t = Clamp((now - closing) / closingTime)
             local ease = t * t * (3 - 2 * t)
             offset, alpha = closeOffset - 22 * ease, closeAlpha * (1 - ease)
         else
             local t = Clamp((now - born) / openingTime)
+            settled = t == 1
             offset = -28 * (1 - OpenEase(t))
             -- This engine's Lua uses ^ for XOR; spell out the cubic product.
             local inverse = 1 - t
@@ -228,11 +245,30 @@ function Push(message)
     PushBatch({message})
 end
 
-function PushBatch(messages)
+local function Important(messages)
+    for _, message in ipairs(messages) do
+        if message.matched or message.requests then return true end
+    end
+    return false
+end
+
+function PushBatch(messages, omitted)
     if not messages[1] then return end
     if current and IsDestroyed(current) then current = nil end
-    -- Preserve the current popup's full lifetime; queue a bounded burst behind it.
-    if not messages[1].showAll and table.getn(queue) >= 5 then table.remove(queue, 1) end
+    skipped = skipped + (omitted or 0)
+    -- Never interrupt the visible page or speak discarded messages. Keep the
+    -- remaining batches in order, including when Show All is enabled.
+    if table.getn(queue) >= queueLimit then
+        local drop
+        for i, pending in ipairs(queue) do
+            if not Important(pending) then drop = i; break end
+        end
+        if not drop and not Important(messages) then
+            skipped = skipped + table.getn(messages)
+            return
+        end
+        skipped = skipped + table.getn(table.remove(queue, drop or 1))
+    end
     table.insert(queue, messages)
     local ok, problem = pcall(ShowNext)
     if not ok then Clear(); WARN('Microchip chat toaster popup: ' .. tostring(problem)) end

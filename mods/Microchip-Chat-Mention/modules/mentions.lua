@@ -5,8 +5,10 @@ local settings
 local recent = {}
 local timer, nextSimulation
 local batch, deadline
-local batchSeconds = 5
+local batchSeconds, batchLimit = 5, 20
+local omitted = 0
 local speechGeneration = 0
+local maxPopupSpeechAge = 35
 local lastSpokenSender
 
 local function StopSpeech()
@@ -18,8 +20,9 @@ end
 local function FlushDue(now)
     if deadline and now >= deadline then
         local ready = batch
-        batch, deadline = nil, nil
-        import('/mods/Microchip-Chat-Mention/modules/popup.lua').PushBatch(ready)
+        local count = omitted
+        batch, deadline, omitted = nil, nil, 0
+        import('/mods/Microchip-Chat-Mention/modules/popup.lua').PushBatch(ready, count)
     end
 end
 
@@ -28,15 +31,24 @@ function Settings()
     return settings
 end
 
+-- Only speech-enabled replays need to keep watching for seeks between messages.
+local function UpdateTimer()
+    if not timer or IsDestroyed(timer) then return end
+    local config = Settings()
+    local replaySpeech = config.speech and SessionIsReplay() and rawget(_G, 'MicrochipSpeak') ~= nil
+    timer:SetNeedsFrameUpdate(deadline ~= nil or (config.enabled and config.simulation) or replaySpeech)
+end
+
 function Save(value)
     settings = Matching.Normalize(value)
     Prefs.SetToCurrentProfile('microchip_chat_mention', settings)
     StopSpeech()
     nextSimulation = nil
     if not settings.enabled then
-        batch, deadline = nil, nil
+        batch, deadline, omitted = nil, nil, 0
         import('/mods/Microchip-Chat-Mention/modules/popup.lua').Clear()
     end
+    UpdateTimer()
 end
 
 function PlayerName()
@@ -124,7 +136,8 @@ function Receive(sender, message, entry)
                 -- A batch can wait behind another popup or span multiple pages.
                 local generation = speechGeneration
                 onDisplay = function()
-                    if generation == speechGeneration and not (replay and ReplaySeeking()) then
+                    if generation == speechGeneration and not (replay and ReplaySeeking())
+                        and GetSystemTimeSeconds() - now <= maxPopupSpeechAge then
                         ReadMessage()
                     end
                 end
@@ -135,10 +148,22 @@ function Receive(sender, message, entry)
     end
     if not popup then return end
     FlushDue(now)
-    if not batch then batch, deadline = {}, now + batchSeconds end
+    if not batch then
+        batch, deadline = {}, now + batchSeconds
+        UpdateTimer()
+    elseif table.getn(batch) >= batchLimit then
+        -- Drop the oldest ordinary message first. All messages stay in normal chat.
+        omitted = omitted + 1
+        local drop
+        for i, item in ipairs(batch) do
+            if not item.matched and not item.requests then drop = i; break end
+        end
+        if not drop and not matched and not requests then return end
+        table.remove(batch, drop or 1)
+    end
     table.insert(batch, {
         sender = sender, text = message.text, matched = matched, onDisplay = onDisplay,
-        showAll = config.showAll, target = entry.ArmyID, requests = requests,
+        target = entry.ArmyID, requests = requests,
         channel = message.to == 'allies' and 'ALLIES' or (type(message.to) == 'number' and 'PRIVATE' or 'ALL'),
         seconds = config.seconds,
         sound = config.sound,
@@ -149,7 +174,7 @@ end
 function Start()
     if timer and not IsDestroyed(timer) then return end
     seeking = false
-    if timer then batch, deadline, recent = nil, nil, {} end
+    if timer then batch, deadline, omitted, recent = nil, nil, 0, {} end
     nextSimulation = nil
     local frame = GetFrame(0)
     timer = import('/lua/maui/group.lua').Group(frame)
@@ -163,13 +188,12 @@ function Start()
         StopSpeech()
         if onDestroy then onDestroy(self) end
     end
-    timer:SetNeedsFrameUpdate(true)
     timer.OnFrame = function()
         local config = Settings()
         -- Stop a queued line even when the skipped section has no chat.
         if config.speech and SessionIsReplay() then ReplaySeeking() end
         local now = GetSystemTimeSeconds()
-        FlushDue(now)
+        if deadline and now >= deadline then FlushDue(now); UpdateTimer() end
         if not config.enabled or not config.simulation then nextSimulation = nil; return end
         if not nextSimulation then nextSimulation = now + 10 end
         if now < nextSimulation then return end
@@ -183,4 +207,5 @@ function Start()
             sound = config.sound, fontSize = config.fontSize,
         })
     end
+    UpdateTimer()
 end
