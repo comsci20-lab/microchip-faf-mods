@@ -1,6 +1,6 @@
 name = 'microchipEnemyUnitAlert'
 uid = 'cd503515-1084-4350-b58c-544ebf300a69'
-version = 23
+version = 24
 author = 'Microchip'
 icon = "/mods/Microchip-Enemy-Unit-Alert/icon.png"
 description = [[
@@ -11,6 +11,8 @@ Features
 - Search by unit name and filter by faction and tech level.
 - Choose map markers, F7 attack pings and allied chat independently.
 - Group nearby units of the same type and mark buildings at their location.
+- Combine pending alerts for the same target and retry unconfirmed markers for up to 30 seconds.
+- Forget unmarked mobile contacts after five minutes out of sight once their cooldown ends.
 - Keep the last known position until a new sighting updates it.
 - Set a repeat delay per unit and a separate delay between attack pings.
 - Turn alerts off, clear markers, reset active alerts or remove all rules.

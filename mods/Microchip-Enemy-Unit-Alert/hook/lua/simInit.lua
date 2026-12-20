@@ -9,12 +9,13 @@ local function PublishSightings()
                     for _, unit in ipairs(brain:GetListOfUnits(categories.SELECTABLE, false, false)) do
                         local blip = unit:GetBlip(focus)
                         if not unit.Dead and blip and blip:IsSeenNow(focus) then
+                            -- Missing flags are false. Do not send four false fields for ordinary units.
                             table.insert(visible, {
                                 id = unit:GetEntityId(), blueprint = unit.UnitId,
-                                position = unit:GetPosition(), building = unit:GetFractionComplete() < 1,
-                                structure = EntityCategoryContains(categories.STRUCTURE, unit),
-                                bomber = EntityCategoryContains(categories.BOMBER, unit),
-                                strategic = EntityCategoryContains(categories.STRATEGICBOMBER, unit),
+                                position = unit:GetPosition(), building = unit:GetFractionComplete() < 1 or nil,
+                                structure = EntityCategoryContains(categories.STRUCTURE, unit) or nil,
+                                bomber = EntityCategoryContains(categories.BOMBER, unit) or nil,
+                                strategic = EntityCategoryContains(categories.STRATEGICBOMBER, unit) or nil,
                             })
                         end
                     end
