@@ -71,25 +71,49 @@ function Open(parent)
     window = popup
     local closed = popup.OnClosed
     popup.OnClosed = function(self) window = nil; closed(self) end
-    Text(content, 'microchipIconMod', 24, 20, 12, 'ffb8e5e9')
-    Text(content, '100% = current mod size. Apply changes live during the match.', 14, 20, 48)
-    Text(content, 'Search by name, faction or tier (e.g. T2 Navy, Salem, BB). One size per shared icon.', 13, 20, 70, 'ffb0bac6')
+    local individual = Scales.HasIndividualScaling()
+    local globalPercent = Scales.GlobalPercent()
+    local saved, draft, scaleLabel
+    Text(content, 'Microchip Icon Mod', 24, 20, 12, 'ffb8e5e9')
+    if individual then
+        saved, draft = Scales.Load(), Scales.Load()
+        Text(content, 'Individual sizes multiply the current FAF scale of ' .. globalPercent .. '%. Apply changes live.', 14, 20, 48)
+        Text(content, 'Search by name, faction or tier (e.g. T2 Navy, Salem, BB). One size per shared icon.', 13, 20, 70, 'ffb0bac6')
+    else
+        scaleLabel = Text(content, '', 16, 20, 47, 'ffb8e5e9')
+        Text(content, 'Classic FAF uses one size for all strategic icons, including pause and stun indicators.', 13, 20, 80, 'ffb0bac6')
+    end
     Text(content, 'Search', 14, 20, 105)
     local search = Input(content, 88, 101, 390, 64)
     Text(content, 'Icon', 14, 30, 140)
     Text(content, 'Unit and faction names', 14, 84, 140)
-    Text(content, 'Scale', 14, 554, 140)
+    if individual then Text(content, 'Scale', 14, 554, 140) end
 
-    local saved, draft = Scales.Load(), Scales.Load()
     local filtered, first, rows, rendering = {}, 0, {}, false
     local status = Text(content, '', 13, 20, 554, 'ffb8e5e9')
     local count = Text(content, '', 12, 500, 107, 'ffb0bac6')
     local function Pending()
+        status:SetColor('ffb8e5e9')
+        if not individual then
+            scaleLabel:SetText('All icons: ' .. globalPercent .. '%')
+            local note = globalPercent == 150 and '  150% may distort some icons.' or ''
+            status:SetText('Click Apply to save this size in FAF settings.' .. note)
+            return
+        end
         local changed = 0
         for _, icon in ipairs(Catalog) do
             if tonumber(draft[icon.key]) ~= saved[icon.key] then changed = changed + 1 end
         end
         status:SetText('Pending changes: ' .. changed .. ' icons')
+    end
+    if not individual then
+        for i, percent in ipairs({100, 150, 200}) do
+            local value = percent
+            Button(content, value .. '%', 254 + (i - 1) * 156, 35, function()
+                globalPercent = value
+                Pending()
+            end)
+        end
     end
     local list = Group(content)
     list.Width:Set(L.ScaleNumber(660)); list.Height:Set(L.ScaleNumber(384))
@@ -103,6 +127,7 @@ function Open(parent)
     list.ScrollLines = function(self, axis, amount) self:ScrollSetTop(axis, first + amount) end
     list.ScrollPages = function(self, axis, amount) self:ScrollSetTop(axis, first + amount * visibleRows) end
     list.IsScrollable = function(self, axis) return table.getn(filtered) > visibleRows end
+    local column = individual and 217 or 292
     for i = 1, visibleRows do
         local y = (i - 1) * 64
         local row = {}
@@ -114,36 +139,38 @@ function Open(parent)
         row.name = Text(list, '', 14, 64, y + 3)
         row.labels = {}
         for n = 1, 4 do
-            local x = 64 + math.mod(n - 1, 2) * 217
+            local x = 64 + math.mod(n - 1, 2) * column
             local top = y + 24 + math.floor((n - 1) / 2) * 18
             local label = Text(list, '', 12, x, top, 'ffb0c9da')
-            label.Width:Set(L.ScaleNumber(212))
+            label.Width:Set(L.ScaleNumber(column - 5))
             if label.SetClipToWidth then label:SetClipToWidth(true) end
             row.labels[n] = label
         end
-        row.edit = Input(list, 533, y + 19, 52, 5)
-        row.percent = Text(list, '%', 14, 589, y + 22)
-        local function Step(x, sign, delta)
-            local button = Box(list, x, y + 19, 24, 26, 'ff294452')
-            local caption = Text(list, sign, 16, x + 7, y + 21, 'ff96f6ff')
-            button.HandleEvent = function(self, event)
-                if event.Type == 'ButtonPress' and row.key then
-                    local value = tonumber(row.edit:GetText()) or saved[row.key]
-                    row.edit:SetText(tostring(math.max(25, math.min(400, math.floor(value) + delta))))
-                    draft[row.key] = row.edit:GetText()
-                    Pending()
-                    return true
+        if individual then
+            row.edit = Input(list, 533, y + 19, 52, 5)
+            row.percent = Text(list, '%', 14, 589, y + 22)
+            local function Step(x, sign, delta)
+                local button = Box(list, x, y + 19, 24, 26, 'ff294452')
+                local caption = Text(list, sign, 16, x + 7, y + 21, 'ff96f6ff')
+                button.HandleEvent = function(self, event)
+                    if event.Type == 'ButtonPress' and row.key then
+                        local value = tonumber(row.edit:GetText()) or saved[row.key]
+                        row.edit:SetText(tostring(math.max(25, math.min(400, math.floor(value) + delta))))
+                        draft[row.key] = row.edit:GetText()
+                        Pending()
+                        return true
+                    end
+                    return false
                 end
-                return false
+                return {button, caption}
             end
-            return {button, caption}
+            row.minus = Step(503, '-', -5)
+            row.plus = Step(611, '+', 5)
+            row.edit.OnTextChanged = function(edit, text)
+                if not rendering and row.key then draft[row.key] = edit:GetText(); Pending() end
+            end
+            row.edit.OnEnterPressed = function() return true end
         end
-        row.minus = Step(503, '-', -5)
-        row.plus = Step(611, '+', 5)
-        row.edit.OnTextChanged = function(edit, text)
-            if not rendering and row.key then draft[row.key] = edit:GetText(); Pending() end
-        end
-        row.edit.OnEnterPressed = function() return true end
         rows[i] = row
     end
     local scrollbar = UI.CreateVertScrollbarFor(list, 0, nil, 0, 0)
@@ -155,18 +182,25 @@ function Open(parent)
             for n, label in ipairs(row.labels) do
                 label:SetText(icon and icon.labels[n] or '')
             end
-            for _, pair in ipairs({row.minus, row.plus}) do
-                for _, control in ipairs(pair) do
-                    if icon then control:Show() else control:Hide() end
+            if individual then
+                for _, pair in ipairs({row.minus, row.plus}) do
+                    for _, control in ipairs(pair) do
+                        if icon then control:Show() else control:Hide() end
+                    end
+                end
+                if icon then
+                    row.edit:SetText(tostring(draft[icon.key]))
+                    row.edit:Show(); row.percent:Show()
+                else
+                    row.edit:Hide(); row.percent:Hide()
                 end
             end
             if icon then
                 row.icon:SetTexture('/mods/Microchip-Icon-Mod/custom-strategic-icons/' .. icon.key .. '_rest.dds')
                 row.name:SetText(icon.name)
-                row.edit:SetText(tostring(draft[icon.key]))
-                row.icon:Show(); row.edit:Show(); row.percent:Show()
+                row.icon:Show()
             else
-                row.name:SetText(''); row.icon:Hide(); row.edit:Hide(); row.percent:Hide()
+                row.name:SetText(''); row.icon:Hide()
             end
         end
         count:SetText(table.getn(filtered) .. ' / ' .. table.getn(Catalog) .. ' icons')
@@ -181,10 +215,12 @@ function Open(parent)
     end
     list.HandleEvent = Wheel
     for _, row in ipairs(rows) do
-        local old = row.edit.HandleEvent
-        row.edit.HandleEvent = function(self, event)
-            if Wheel(self, event) then return true end
-            return old(self, event)
+        if row.edit then
+            local old = row.edit.HandleEvent
+            row.edit.HandleEvent = function(self, event)
+                if Wheel(self, event) then return true end
+                return old(self, event)
+            end
         end
     end
     local function Filter()
@@ -200,12 +236,22 @@ function Open(parent)
     end
     search.OnTextChanged = Filter
     Button(content, 'Reset Defaults', 10, 580, function()
-        for _, icon in ipairs(Catalog) do draft[icon.key] = 100 end
-        refresh(); Pending()
+        if individual then
+            for _, icon in ipairs(Catalog) do draft[icon.key] = 100 end
+            refresh()
+        else
+            globalPercent = 100
+        end
+        Pending()
     end)
     Button(content, 'Apply', 392, 580, function()
-        local ok, message = Scales.Apply(draft, true)
-        if ok then saved = Scales.Load(); draft = Scales.Load(); refresh() end
+        local ok, message
+        if individual then
+            ok, message = Scales.Apply(draft, true)
+            if ok then saved = Scales.Load(); draft = Scales.Load(); refresh() end
+        else
+            ok, message = Scales.ApplyGlobal(globalPercent)
+        end
         status:SetText(message)
         status:SetColor(ok and 'ffb8e5e9' or 'ffffa090')
     end)

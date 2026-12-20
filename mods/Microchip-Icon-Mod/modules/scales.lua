@@ -3,6 +3,30 @@ local Prefs = import('/lua/user/prefs.lua')
 local prefix = '/mods/Microchip-Icon-Mod/custom-strategic-icons/'
 local preference = 'microchip_icon_scales'
 
+function HasIndividualScaling()
+    local kind = type(rawget(_G, 'SetStrategicIconScales'))
+    return kind == 'function' or kind == 'cfunction'
+end
+
+-- Classic FAF owns this setting, including startup restore and profile saving.
+function GlobalPercent()
+    return math.floor((tonumber(Prefs.GetOption('strat_icon_scale')) or 1) * 100 + 0.5)
+end
+
+function ApplyGlobal(percent)
+    if percent ~= 100 and percent ~= 150 and percent ~= 200 then
+        return false, 'Choose 100%, 150% or 200%.'
+    end
+    local factor = percent / 100
+    local success, saved = pcall(function()
+        Prefs.SetOption('strat_icon_scale', factor)
+        local options = Prefs.GetFromCurrentProfile('options')
+        return options and options.strat_icon_scale == factor
+    end)
+    if not success or not saved then return false, 'Could not save the FAF icon size. Try Apply again.' end
+    return true, 'Saved in FAF settings. All strategic icons use ' .. percent .. '%.'
+end
+
 function Validate(draft)
     local result = {}
     for _, icon in ipairs(Catalog) do
@@ -31,16 +55,14 @@ end
 function Apply(draft, save)
     local clean, problem = Validate(draft)
     if not clean then return false, problem end
-    local binding = rawget(_G, 'SetStrategicIconScales')
-    local bindingType = type(binding)
-    if bindingType ~= 'function' and bindingType ~= 'cfunction' then
-        return false, 'Live scaling requires the updated Microchip game engine.'
+    if not HasIndividualScaling() then
+        return false, 'Individual icon sizes require the updated Microchip engine.'
     end
     local payload = {}
     for _, icon in ipairs(Catalog) do
         if clean[icon.key] ~= 100 then payload[prefix .. icon.key] = clean[icon.key] end
     end
-    local ok, applied = pcall(binding, payload)
+    local ok, applied = pcall(SetStrategicIconScales, payload)
     if not ok or not applied then return false, 'Could not apply icon sizes. Settings have not been saved.' end
     if not save then return true end
 

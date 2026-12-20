@@ -14,10 +14,19 @@ class IconScaleTests(unittest.TestCase):
         self.lua.execute((MOD / 'modules/catalog.lua').read_text())
         self.lua.execute('''
             saved = {}; calls = 0; writes = 0; accepted = true
+            options = {strat_icon_scale=1, other='keep'}; optionWrites=0
+            function GetCurrentKeyMap() return keyMap or {} end
+            function IN_AddKeyMapTable(keys) shortcut=keys['Ctrl-Shift-I'] end
             function import(path)
                 if string.find(path, 'catalog.lua', 1, true) then return {Icons=Icons} end
                 return {
-                    GetFromCurrentProfile=function() return saved end,
+                    GetFromCurrentProfile=function(key) if key=='options' then return options end; return saved end,
+                    GetOption=function(key) return options[key] end,
+                    SetOption=function(key, value)
+                        assert(key=='strat_icon_scale')
+                        if noProfile then return end
+                        optionWrites=optionWrites+1; options[key]=value
+                    end,
                     SetToCurrentProfile=function(key, value) if noProfile then return end; saved=value; writes=writes+1 end
                 }
             end
@@ -46,7 +55,7 @@ class IconScaleTests(unittest.TestCase):
             session.lua.globals().saved = session.lua.table_from(stored)
             session.lua.execute('''
                 function OnFirstUpdate() ready = true end
-                function import(path) return {Apply=Apply, Load=Load} end
+                function import(path) return _G end
                 function WARN(msg) error(msg) end
                 local bind = SetStrategicIconScales
                 function SetStrategicIconScales(value) assert(ready); return bind(value) end
@@ -137,7 +146,7 @@ class IconScaleTests(unittest.TestCase):
             function ui.CreateVertScrollbarFor(target) scrollTarget=target; return control() end
             function import(path)
                 if string.find(path,'catalog.lua',1,true) then return {Icons=Icons} end
-                if string.find(path,'scales.lua',1,true) then return {Apply=Apply,Load=Load} end
+                if string.find(path,'scales.lua',1,true) then return _G end
                 if string.find(path,'uiutil.lua',1,true) then return ui end
                 if string.find(path,'layouthelpers.lua',1,true) then return {ScaleNumber=function(n) return n end,AtLeftTopIn=function(c,p,x,y) c.x=x; c.y=y end} end
                 if string.find(path,'group.lua',1,true) then return {Group=control} end
@@ -155,6 +164,50 @@ class IconScaleTests(unittest.TestCase):
         ''')
         self.lua.execute((MOD / 'modules/panel.lua').read_text())
         self.lua.execute('panel=Open(GetFrame())')
+
+    def test_classic_startup_keeps_custom_profile_and_user_bindings(self):
+        self.lua.execute('''
+            SetStrategicIconScales=nil
+            saved.icon_bomber3_directfire=175
+            options.strat_icon_scale=1.5
+            function OnFirstUpdate() return 'ready' end
+            function import(path) return _G end
+            function WARN(message) error(message) end
+            keyMap={['Ctrl-Shift-I']='occupied'}
+        ''')
+        self.lua.execute((MOD / 'hook/lua/ui/game/gamemain.lua').read_text())
+        self.assertEqual(self.lua.eval('OnFirstUpdate()'), 'ready')
+        self.assertIsNone(self.lua.globals().shortcut)
+        self.lua.execute('keyMap={}; OnFirstUpdate()')
+        self.assertIn('Microchip-Icon-Mod/modules/panel.lua', self.lua.eval('shortcut.action'))
+        self.assertEqual(self.lua.eval('saved.icon_bomber3_directfire'), 175)
+        self.assertEqual(self.lua.eval('options.strat_icon_scale'), 1.5)
+        self.assertEqual(self.lua.eval('optionWrites + calls + writes'), 0)
+
+    def test_classic_presets_use_faf_options_and_preserve_individual_sizes(self):
+        self.lua.execute('SetStrategicIconScales=nil; saved.icon_tempest=175; options.strat_icon_scale=2')
+        self.open_panel()
+        self.assertEqual(self.lua.eval('#edits'), 1)  # search only
+        self.lua.execute("edits[1]:SetText('Battleship'); buttons.Apply.OnClick()")
+        self.assertEqual(self.lua.eval('options.strat_icon_scale'), 2)
+        self.lua.execute("buttons['150%'].OnClick()")
+        self.assertEqual(self.lua.eval('options.strat_icon_scale'), 2)
+        self.lua.execute('buttons.Apply.OnClick()')
+        self.assertEqual(self.lua.eval('options.strat_icon_scale'), 1.5)
+        self.lua.execute("buttons['Reset Defaults'].OnClick(); buttons.Close.OnClick()")
+        self.assertEqual(self.lua.eval('options.strat_icon_scale'), 1.5)
+        self.lua.execute("Open(GetFrame()); buttons['Reset Defaults'].OnClick(); buttons.Apply.OnClick()")
+        self.assertEqual(self.lua.eval('options.strat_icon_scale'), 1)
+        self.assertEqual(self.lua.eval('options.other'), 'keep')
+        self.assertEqual(self.lua.eval('saved.icon_tempest'), 175)
+        self.assertEqual(self.lua.eval('calls + writes'), 0)
+
+    def test_classic_rejects_invalid_presets_and_failed_saves(self):
+        self.lua.execute('SetStrategicIconScales=nil; ok=ApplyGlobal(175)')
+        self.assertFalse(self.lua.globals().ok)
+        self.assertEqual(self.lua.eval('optionWrites'), 0)
+        self.lua.execute('noProfile=true; ok=ApplyGlobal(200)')
+        self.assertFalse(self.lua.globals().ok)
 
     def test_unit_search_groups_shared_icons(self):
         self.open_panel()

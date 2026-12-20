@@ -1,22 +1,24 @@
 name = "microchipIconMod"
 uid = "58dd831a-c322-4fca-a6c6-37a5d14f1fba"
-version = 6
+version = 7
 
 description = [[
-Microchip Icon Mod combines Caliber's full set of strategic icons with Microchip's updates. You can resize individual icons from 25% to 400% of their default size and save your settings for future games. Live scaling requires the updated Microchip engine and UI Mod Tools.
+Microchip Icon Mod combines Caliber's full set of strategic icons with Microchip's updates. In classic FAF you can resize all icons together. With the updated Microchip engine you can also resize individual icons. Both modes save your settings for future games.
 
 Features
 - Search by unit type, faction, tech level, unit name or nickname. Combine words in any order.
-- See which faction units share a size setting. T3 battleships and the experimental Tempest have separate controls.
+- See which units share an icon. T3 battleships and the experimental Tempest have separate icons.
 - Use shortcuts such as DD, BB, ASF, Mex, Pgen, AA, Intie and Strat.
 - Doubles the width and height of strategic bomber icons.
 - Adds outward lines to all three points of the air scout triangle.
 - Includes Caliber's full icon set with 150% icons for other units, designed for 1440p and higher.
-- Adjust individual icons from 25% to 400% of their mod size. Apply changes live.
-- Save sizes to your player profile and restore them automatically each game.
+- Classic FAF lets you choose 100%, 150% or 200% for all strategic icons, including pause and stun indicators.
+- The updated Microchip engine lets you set each icon from 25% to 400% of its size at the current FAF scale.
+- Apply changes during a game. Switching to classic FAF keeps your individual settings for when you switch back.
 
 Configuration
-Use this instead of Calibers Complete Icons Mod. Open UI Mods Options > Microchip Icon Mod and try Salem, T2 Navy or UEF Battleship. Enter a whole percentage or use the minus and plus buttons for five-point changes. Click Apply to save. To restore the original sizes, click Reset Defaults and then Apply. Live scaling requires the updated Microchip engine and UI Mod Tools.
+Enable this mod instead of Calibers Complete Icons Mod. Press Ctrl+Shift+I in a game to open the settings. If you have UI Mod Tools, you can also open UI Mods Options > Microchip Icon Mod.
+Search for a unit such as Salem or try T2 Navy or UEF Battleship. In classic FAF, pick one size for all icons. On the updated Microchip engine, enter a whole percentage or use the minus and plus buttons. Click Apply to save. Reset Defaults followed by Apply restores 100% for the current mode.
 
 Mod Type
 UI only. Other players do not need to install this mod.
