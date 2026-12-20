@@ -1,9 +1,9 @@
 name = "microchipIconMod"
 uid = "58dd831a-c322-4fca-a6c6-37a5d14f1fba"
-version = 5
+version = 6
 
 description = [[
-Find strategic icons by unit or faction name and resize them to suit your screen. Live scaling requires the updated Microchip engine and UI Mod Tools.
+Microchip Icon Mod combines Caliber's full set of strategic icons with Microchip's updates. You can resize individual icons from 25% to 400% of their default size and save your settings for future games. Live scaling requires the updated Microchip engine and UI Mod Tools.
 
 Features
 - Search by unit type, faction, tech level, unit name or nickname. Combine words in any order.
