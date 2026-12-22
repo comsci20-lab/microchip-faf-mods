@@ -1,11 +1,11 @@
 name = 'microchipLogoStamps'
 uid = 'a46b0cf3-2081-44c6-973c-f5e3acd2a917'
-version = 11
+version = 12
 description = [[
 Stamp a logo on the map or have it appear beside a player's commander after two minutes of game time.
 
 Features
-- Choose MC Chip, Drunk Husky or Husky and stamp the spot under your cursor.
+- Click the icon or name for MC Chip, Drunk Husky or Husky to stamp the spot under your cursor.
 - Assign logos to current players. Assignments are saved by nickname for future games.
 - Stamp each assigned commander once when located. Hover over an identified enemy commander to locate it.
 - Pause automatic searches once assignments are complete. Edit assignments during the game to track another player.

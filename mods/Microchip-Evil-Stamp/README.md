@@ -1,7 +1,7 @@
 # Microchip Logo Stamps
 
 Enable the UI mod, hover over the battlefield, and press **Ctrl+Shift+L**.
-Choose **MC Chip**, **Drunk Husky** or **Husky**, or Cancel / Escape without drawing.
+Click the icon or name for **MC Chip**, **Drunk Husky** or **Husky**, or use Cancel / Escape without drawing.
 The stamp appears at the terrain position captured when you opened the menu.
 Open **Player assignments** to choose a current human player and stamp. Choices are saved by nickname. Select **No stamp** to clear one. After 2:00 of game time, each assigned commander is stamped once when located. Allied clients with the mod also identify their commander to teammates. For an enemy commander, hover over the identified unit.
 

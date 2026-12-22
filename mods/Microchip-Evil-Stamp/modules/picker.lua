@@ -34,20 +34,35 @@ function Toggle()
     end
     text('Player Logo Stamps',22,8)
     text('Stamp at your original cursor position',14,40)
-    local function button(label,y,callback)
+    local function button(label,y,callback,offset)
         local control=UIUtil.CreateButtonStd(panel,'/scx_menu/small-btn/small',label,16,2)
-        Layout.AtTopIn(control,panel,y); Layout.AtHorizontalCenterIn(control,panel)
+        Layout.AtTopIn(control,panel,y); Layout.AtHorizontalCenterIn(control,panel,offset)
         control.OnClick=callback
         return control
     end
     for index,choice in ipairs(choices) do
         local id=choice.id
-        local control=button(choice.label,70+(index-1)*50,function()
-            local drawing=prepared[id]
+        local drawing=prepared[id]
+        local function selectStamp()
+            if not drawing then return end
             Close()
             Stamp.Request(drawing)
-        end)
-        if not prepared[id] then control:Disable() end
+        end
+        local control=button(choice.label,70+(index-1)*50,selectStamp,25)
+        local icon=Bitmap(panel,'/mods/Microchip-Evil-Stamp/icons/'..id..'.dds')
+        Layout.SetDimensions(icon,40,40)
+        Layout.LeftOf(icon,control,10)
+        Layout.AtVerticalCenterIn(icon,control)
+        icon.HandleEvent=function(self,event)
+            if event.Type=='ButtonPress' and event.Modifiers.Left then
+                selectStamp()
+                return true
+            end
+        end
+        if not drawing then
+            control:Disable()
+            icon:SetAlpha(0.35)
+        end
     end
     button('Player assignments',220,function()
         Close()

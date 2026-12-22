@@ -79,11 +79,12 @@ class StampTests(unittest.TestCase):
 
     def test_picker_waits_for_selection_and_cancel_sends_nothing(self):
         self.lua.execute("""
-            published=0; prepared=0; buttons={}; captured=false
+            published=0; prepared=0; buttons={}; icons={}; captured=false
             function control()
                 return {Width={Set=function() end},Height={Set=function() end},Depth={Set=function() end},
                     GetTopmostDepth=function() return 0 end,Destroy=function(self) self.dead=true end,
-                    Disable=function() end}
+                    Disable=function(self) self.disabled=true end,
+                    SetAlpha=function(self,a) self.alpha=a end}
             end
             function GetFrame() return control() end
             function GetMouseScreenPos() return {500,400} end
@@ -92,12 +93,20 @@ class StampTests(unittest.TestCase):
             function RemoveInputCapture() captured=false end
             function import(path)
                 if string.find(path,'stamp.lua',1,true) then return {
-                    Prepare=function(id,mouse) prepared=prepared+1; assert(mouse[1]==500); return {id=id} end,
+                    Prepare=function(id,mouse)
+                        prepared=prepared+1; assert(mouse[1]==500)
+                        if id~=unavailable then return {id=id} end
+                    end,
                     Request=function(d) published=published+1; chosen=d.id end} end
                 if string.find(path,'uiutil',1,true) then return {bodyFont='body',VK_ESCAPE=27,UIFile=function(p) return p end,
                     CreateWorldCover=control,CreateSCXMenuPanelBorder=control,CreateText=control,
                     CreateButtonStd=function(parent,path,label) local b=control(); buttons[label]=b; return b end} end
-                if string.find(path,'bitmap',1,true) then return {Bitmap=control} end
+                if string.find(path,'bitmap',1,true) then return {Bitmap=function(parent,texture)
+                    local bitmap=control()
+                    local id=string.match(texture,'/icons/(.+)%.dds$')
+                    if id then icons[id]=bitmap end
+                    return bitmap
+                end} end
                 return setmetatable({}, {__index=function() return function() end end})
             end
         """)
@@ -108,7 +117,18 @@ class StampTests(unittest.TestCase):
             Toggle(); buttons.Cancel.OnClick(); assert(published==1 and not captured)
             Toggle(); Toggle(); assert(published==1 and not captured)
             Toggle(); buttons.Husky.OnClick(); assert(published==2 and chosen=='husky_face' and not captured)
+            local click={Type='ButtonPress',Modifiers={Left=true}}
+            Toggle(); assert(icons.mc and icons.husky and icons.husky_face)
+            icons.husky_face:HandleEvent(click)
+            assert(published==3 and chosen=='husky_face' and not captured)
+            unavailable='husky_face'; Toggle()
+            assert(buttons.Husky.disabled and icons.husky_face.alpha<1)
+            icons.husky_face:HandleEvent(click)
+            assert(published==3 and captured)
+            buttons.Cancel.OnClick()
         """)
+        for design in ('mc','husky','husky_face'):
+            self.assertEqual((MOD/'icons'/f'{design}.dds').read_bytes()[:4], b'DDS ')
 
     def test_normal_painting_adapter_and_cooldown(self):
         self.lua.execute('''
