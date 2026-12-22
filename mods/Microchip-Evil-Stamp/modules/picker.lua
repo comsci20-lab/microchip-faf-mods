@@ -16,10 +16,14 @@ function Toggle()
     if window and not IsDestroyed(window) then Close(); return end
     local mouse=GetMouseScreenPos()
     -- Capture terrain positions before the menu takes focus or the camera moves.
-    local prepared={mc=Stamp.Prepare('mc',mouse),husky=Stamp.Prepare('husky',mouse)}
+    local choices={{id='mc',label='MC Chip'}, {id='husky',label='Drunk Husky'}, {id='husky_face',label='Husky'}}
+    local prepared={}
+    for _,choice in ipairs(choices) do
+        prepared[choice.id]=Stamp.Prepare(choice.id,mouse)
+    end
     window=Bitmap(GetFrame(0),UIUtil.UIFile('/scx_menu/panel-brd/panel_brd_m.dds'))
     local panel=window
-    panel.Width:Set(410); panel.Height:Set(305)
+    panel.Width:Set(410); panel.Height:Set(355)
     panel.Depth:Set(GetFrame(0):GetTopmostDepth()+10)
     panel.cover=UIUtil.CreateWorldCover(panel)
     panel.border=UIUtil.CreateSCXMenuPanelBorder(panel)
@@ -36,20 +40,20 @@ function Toggle()
         control.OnClick=callback
         return control
     end
-    for _,choice in ipairs({{id='mc',label='MC Chip',y=70},{id='husky',label='Drunk Husky',y=120}}) do
+    for index,choice in ipairs(choices) do
         local id=choice.id
-        local control=button(choice.label,choice.y,function()
+        local control=button(choice.label,70+(index-1)*50,function()
             local drawing=prepared[id]
             Close()
             Stamp.Request(drawing)
         end)
         if not prepared[id] then control:Disable() end
     end
-    button('Player assignments',170,function()
+    button('Player assignments',220,function()
         Close()
         import('/mods/Microchip-Evil-Stamp/modules/assignments.lua').Open()
     end)
-    button('Cancel',230,Close)
+    button('Cancel',280,Close)
     panel.HandleEvent=function(self,event)
         if event.Type=='KeyDown' and event.KeyCode==UIUtil.VK_ESCAPE then Close(); return true end
     end

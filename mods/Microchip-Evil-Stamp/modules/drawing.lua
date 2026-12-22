@@ -22,7 +22,28 @@ HuskyPaths = {
     {{-7,-51}, {-4,-57}, {-1,-51}, {5,-50}, {0,-46}, {1,-40}, {-4,-43}, {-9,-40}, {-8,-46}, {-13,-50}, {-7,-51}},
 }
 
-Designs = {mc = Paths, husky = HuskyPaths}
+-- Keep 'husky' for existing Drunk Husky assignments. The new face is a separate stamp.
+local huskyFace = {
+    {{-15,-31}, {15,-31}, {30,-58}, {36,-58}, {45,-32}, {45,-16}, {39,-16},
+     {49,-2}, {49,9}, {53,14}, {53,30}, {47,30}, {47,40}, {39,39}, {39,48},
+     {19,48}, {13,58}, {-13,58}, {-19,48}, {-39,48}, {-39,39}, {-47,40},
+     {-47,30}, {-53,30}, {-53,14}, {-49,9}, {-49,-2}, {-39,-16}, {-45,-16},
+     {-45,-32}, {-36,-58}, {-30,-58}, {-15,-31}},
+    {{0,-20}, {0,3}},
+    {{0,43}, {-3,43}, {-8,37}, {-7,35}, {7,35}, {8,37}, {3,43}, {0,43}, {0,51}},
+    {{-5,51}, {5,51}},
+}
+-- Mirror the inner ear, cheek, mask, eye and pupil about the forehead stripe.
+for _,side in ipairs({-1,1}) do
+    table.insert(huskyFace, {{39*side,-24}, {31*side,-41}, {23*side,-27}})
+    table.insert(huskyFace, {{42*side,21}, {42*side,10}, {32*side,16}, {32*side,22}})
+    table.insert(huskyFace, {{19*side,48}, {23*side,42}, {20*side,32}, {6*side,19},
+        {6*side,-1}, {11*side,-12}, {17*side,-12}, {20*side,-5}, {33*side,-1}, {30*side,3}, {6*side,9}})
+    table.insert(huskyFace, {{26*side,4}, {26*side,11}, {24*side,14}, {6*side,14}})
+    table.insert(huskyFace, {{18*side,7}, {18*side,11}})
+end
+
+Designs = {mc = Paths, husky = HuskyPaths, husky_face = huskyFace}
 
 local function Finite(n)
     return type(n)=='number' and n==n and n-n==0

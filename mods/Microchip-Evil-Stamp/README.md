@@ -1,14 +1,15 @@
 # Microchip Logo Stamps
 
 Enable the UI mod, hover over the battlefield, and press **Ctrl+Shift+L**.
-Choose **MC Chip** or **Drunk Husky**, or Cancel / Escape without drawing.
+Choose **MC Chip**, **Drunk Husky** or **Husky**, or Cancel / Escape without drawing.
 The stamp appears at the terrain position captured when you opened the menu.
 Open **Player assignments** to choose a current human player and stamp. Choices are saved by nickname. Select **No stamp** to clear one. After 2:00 of game time, each assigned commander is stamped once when located. Allied clients with the mod also identify their commander to teammates. For an enemy commander, hover over the identified unit.
 
 MC Chip is the square processor with MC lettering and three pins per side.
 Drunk Husky is a simplified line drawing with pointed ears, sleepy eyes, a
 crooked smile, an armoured collar and a beer mug, inspired by Husky's avatar.
-Both designs use fewer than 128 points total and normal FAF painting.
+Husky is a front-facing line drawing with upright ears, a pointed mask and alert eyes.
+All three designs use fewer than 128 points total and normal FAF painting.
 Painting must be enabled in Interface options. Uses your player colour and
 normal fade/visibility. Five-second cooldown; drawings crossing the viewport
 or map edge are rejected. Other players need no mod.

@@ -30,6 +30,17 @@ class StampTests(unittest.TestCase):
             assert(Project(function(x,y) return {x,0,y} end,{500,400},2,{0,0,1000,800},nil,'unknown')==nil)
         """)
 
+    def test_husky_face_fits_manual_and_commander_stamps(self):
+        self.lua.execute("""
+            for _,scale in ipairs({2,0.1}) do
+                local strokes=Project(function(x,y) return {x,0,y} end,{500,400},scale,
+                    {0,0,1000,800},{1000,800},'husky_face')
+                local points=0
+                for _,stroke in ipairs(strokes) do points=points+table.getn(stroke.CoordinatesX) end
+                assert(table.getn(strokes)==14 and points==94 and points<=128)
+            end
+        """)
+
     def test_screen_to_ground_projection_preserves_shape(self):
         self.lua.execute('''
             local p=Project(function(x,y) return {x,13,y} end,{500,400},2,{0,0,1000,800},{1000,800})
@@ -92,10 +103,11 @@ class StampTests(unittest.TestCase):
         """)
         self.lua.execute((MOD/'modules/picker.lua').read_text(encoding='utf-8-sig'))
         self.lua.execute("""
-            Toggle(); assert(prepared==2 and published==0 and captured)
+            Toggle(); assert(prepared==3 and published==0 and captured)
             buttons['Drunk Husky'].OnClick(); assert(published==1 and chosen=='husky' and not captured)
             Toggle(); buttons.Cancel.OnClick(); assert(published==1 and not captured)
             Toggle(); Toggle(); assert(published==1 and not captured)
+            Toggle(); buttons.Husky.OnClick(); assert(published==2 and chosen=='husky_face' and not captured)
         """)
 
     def test_normal_painting_adapter_and_cooldown(self):
@@ -162,7 +174,7 @@ class AssignmentTests(unittest.TestCase):
                     IsDead=function() return false end, GetPosition=function() return {army,0,0} end }
             end
             units={commander(1), commander(2), commander(3)}
-            local function control() return {SetItem=function() end} end
+            local function control() return {SetItem=function(self,i) self.selected=i end} end
             local function noop() end
             function import(path)
                 if string.find(path,'prefs.lua',1,true) then return {
@@ -221,6 +233,16 @@ class AssignmentTests(unittest.TestCase):
             assert(stamped[1]=='husky2' and broadcasts==1 and coroutine.status(job)=='dead')
             menus[2]:OnClick(2); step(1220)
             assert(not stamped[2] and broadcasts==1 and coroutine.status(job)=='dead')
+        """)
+
+    def test_husky_assignment_is_separate_from_drunk_husky(self):
+        self.lua.execute("""
+            mappings.ally='husky'; Start()
+            Open(); assert(menus[2].selected==3)
+            menus[2]:OnClick(4); assert(mappings.ally=='husky_face')
+            Open(); assert(menus[4].selected==4)
+            received('Ally',{id=2}); step(1200)
+            assert(stamped[1]=='husky_face2')
         """)
 
     def test_unmapped_and_removed_assignments_do_not_poll(self):

@@ -2,7 +2,7 @@ local Prefs = import('/lua/user/prefs.lua')
 local Stamp = import('/mods/Microchip-Evil-Stamp/modules/stamp.lua')
 local key = 'microchip_player_stamps'
 local saved = Prefs.GetFromCurrentProfile(key) or {}
-local designs = {'none', 'mc', 'husky'}
+local designs = {'none', 'mc', 'husky', 'husky_face'}
 local worker, refresh
 
 function Open()
@@ -31,12 +31,15 @@ function Open()
     end
     if names[1] then
         local players = dropdown('Player', names, 70)
-        local stamps = dropdown('Stamp', {'No stamp', 'MC Chip', 'Drunk Husky'}, 125)
+        local stamps = dropdown('Stamp', {'No stamp', 'MC Chip', 'Drunk Husky', 'Husky'}, 125)
         local selected
         local function selectPlayer(index)
             selected = string.lower(names[index])
             local design = saved[selected]
-            stamps:SetItem(design == 'mc' and 2 or design == 'husky' and 3 or 1)
+            for i, id in ipairs(designs) do
+                if id == design then return stamps:SetItem(i) end
+            end
+            stamps:SetItem(1)
         end
         players.OnClick = function(self, index) selectPlayer(index) end
         stamps.OnClick = function(self, index)
