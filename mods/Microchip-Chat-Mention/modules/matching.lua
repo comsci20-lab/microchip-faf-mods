@@ -14,7 +14,7 @@ local function KokoroVoice(key)
     for _, voice in ipairs(KokoroVoices) do
         if voice.key == key then return key end
     end
-    return 'af_heart'
+    return nil
 end
 
 function Trim(text)
@@ -29,8 +29,9 @@ function CopyPronunciations(entries)
         for _, entry in pairs(entries) do
             if type(entry) == 'table' then
                 local name, say = Trim(entry.name), Trim(entry.say)
-                if name ~= '' and say ~= '' then
-                    result[string.lower(name)] = {name = name, say = say}
+                local voice = KokoroVoice(entry.kokoroVoice)
+                if name ~= '' and (say ~= '' or voice) then
+                    result[string.lower(name)] = {name = name, say = say ~= '' and say or nil, kokoroVoice = voice}
                 end
             end
         end
@@ -72,7 +73,7 @@ function Normalize(value)
         speakNames = value.speakNames ~= false,
         pronunciations = CopyPronunciations(value.pronunciations),
         speechEngine = value.speechEngine == 'windows' and 'windows' or 'kokoro',
-        kokoroVoice = KokoroVoice(value.kokoroVoice),
+        kokoroVoice = KokoroVoice(value.kokoroVoice) or 'af_heart',
         voice = Integer(value.voice, 0, 0, 255),
         volume = Integer(value.volume, 80, 0, 100),
         rate = Integer(value.rate, 0, -10, 10),
@@ -121,7 +122,8 @@ function SpokenText(text, requests, pronunciations)
     if not pronunciations or not next(pronunciations) then return Expand(text, requests) end
     local lower, matches = string.lower(text), {}
     for key, entry in pairs(pronunciations) do
-        local first, last = FindName(lower, key)
+        local first, last
+        if entry.say then first, last = FindName(lower, key) end
         while first do
             if not matches[first] or matches[first].last < last then
                 matches[first] = {last = last, say = entry.say}

@@ -101,9 +101,9 @@ end
 
 -- Test voice and incoming messages use the same settings. The engine handles fallback
 -- after accepting a Kokoro request, so a busy queue must not trigger a second reading.
-function Speak(text, config)
-    if config.speechEngine == 'kokoro' and KokoroAvailable() then
-        return MicrochipKokoroSpeak(text, config.kokoroVoice, config.volume, config.rate, config.voice)
+function Speak(text, config, playerVoice)
+    if (playerVoice or config.speechEngine == 'kokoro') and KokoroAvailable() then
+        return MicrochipKokoroSpeak(text, playerVoice or config.kokoroVoice, config.volume, config.rate, config.voice)
     end
     return rawget(_G, 'MicrochipSpeak') and MicrochipSpeak(text, config.voice, config.volume, config.rate)
 end
@@ -147,14 +147,15 @@ function Receive(sender, message, entry)
             local function ReadMessage()
                 if voice and voice.Quiet() then return end
                 local prefix = ''
+                local mapping = config.pronunciations[login]
+                local playerVoice = mapping and mapping.kokoroVoice
                 if config.speakNames and login ~= lastSpokenSender then
-                    local pronunciation = config.pronunciations[login]
-                    prefix = (pronunciation and pronunciation.say or sender) .. ' says, '
+                    prefix = (mapping and mapping.say or sender) .. ' says, '
                 end
                 local body = string.len(prefix) + string.len(text) > 2048 and original or text
-                if Speak(prefix .. body, config) then
+                if Speak(prefix .. body, config, playerVoice) then
                     lastSpokenSender = login
-                    if voice then voice.Spoken(prefix .. body) end
+                    if voice then voice.Spoken(prefix .. body, playerVoice) end
                 end
             end
             if popup then

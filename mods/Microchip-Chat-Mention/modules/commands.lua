@@ -29,7 +29,7 @@ local function Private(text, config)
         if id ~= GetFocusArmy() and army.nickname and not army.civilian and not army.outOfGame and army.human ~= false then
             local name = string.lower(army.nickname)
             local alias = config.pronunciations[name]
-            for _, candidate in ipairs({name, alias and string.lower(alias.say)}) do
+            for _, candidate in ipairs({name, alias and alias.say and string.lower(alias.say)}) do
                 local rest = After(text, string.gsub(candidate, '(%W)', '%%%1'))
                 if rest and rest ~= '' then
                     if selected and (selected.id ~= id or body ~= rest) then return nil end

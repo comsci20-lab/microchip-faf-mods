@@ -1,6 +1,6 @@
 name = 'microchipChatToaster'
 uid = '735e3254-ea09-47af-9340-4b98ff696f41'
-version = 21
+version = 22
 description = [[
 Hear incoming chat, dictate replies in live games and send resources from popups. Optional voice commands require the updated Windows FAF RE client and local Whisper helper. Optional speech runs offline with a compatible Windows FAF RE build. Kokoro AI also needs the local voice helper.
 
@@ -12,6 +12,7 @@ Features
 - Read all incoming chat, team chat or mentions aloud, even with popups off.
 - Hear recorded player chat during replay playback. Skip speech while seeking on the FAF RE timeline.
 - Choose from 20 US and 8 UK English Kokoro voices with the updated engine and helper. Use an installed Windows voice directly or as a fallback.
+- Assign a Kokoro voice to individual players in live games and replays, with or without a pronunciation.
 - Select a current or saved player, or type a name. Preview, save and remove custom pronunciations for senders and names in messages.
 - Hear common FAF shorthand as full words. Chat and popup text stay unchanged.
 - Hear the sender's name on the first message and whenever someone else speaks.
@@ -30,7 +31,7 @@ Features
 
 Configuration
 Press Ctrl+Shift+M and open Commands. Install tools/chat-voice/install.py from the client repository with Python 3.12. Voice commands are off by default. Hold Mouse 4 or choose another key. Say Team, Reply, All chat or Message followed by a player name and your message. In wake mode start each command with Commander. Click Send or Cancel to review. Microphone testing never sends. Wake mode listens while the live game has focus.
-Open UI Mods Options with UI Mod Tools or press Ctrl+Shift+M. Under Speech, enable reading and choose a voice. Speech is off by default. Kokoro starts with Heart. Under Names, enter how a player name should sound and click Test name. Save applies all pages to your profile. Close discards edits. Requires the current FAF ChatController. Windows speech needs an installed voice and Microchip speech support in FAF RE.
+Open UI Mods Options with UI Mod Tools or press Ctrl+Shift+M. Under Speech, enable reading and choose a voice. Speech is off by default. Kokoro starts with Heart. Under Names, choose a player and a Kokoro voice. Say it like is optional. Click Test name to preview. Choose Use Speech settings to restore the default voice. Save applies all pages to your profile. Close discards edits. Requires the current FAF ChatController. Windows speech needs an installed voice and Microchip speech support in FAF RE.
 
 Mod Type
 UI only. Other players do not need to install this mod.]]

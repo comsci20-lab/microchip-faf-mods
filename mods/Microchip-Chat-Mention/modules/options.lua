@@ -111,7 +111,7 @@ function Open(parent)
     local status
     local supported = rawget(_G, 'MicrochipSpeak') and rawget(_G, 'MicrochipSpeechVoices')
     local popupHint = 'Test Popup is immediate. Save to keep changes for incoming messages.'
-    local namesHint = 'Save keeps all pronunciation changes. Close discards them.'
+    local namesHint = 'Save keeps player voices and pronunciations. Close discards edits.'
     local function ShowPopups()
         commandPage:Hide()
         speechPage:Hide(); namesPage:Hide(); popupPage:Show()
@@ -212,9 +212,16 @@ function Open(parent)
     local playerName = Input('', 22, 164, 566, 64)
     Text('Say it like', 15, 22, 207)
     local sayAs = Input('', 22, 231, 566, 80)
-    Text('For example, enter R4yne as the name and Rain as the pronunciation.', 13, 22, 270, 'ff9fb1c2')
-    Text('The voice uses this spelling for senders and names in messages.', 14, 22, 369)
-    Text('Chat, popups and resource transfers keep the original player name.', 14, 22, 393)
+    local playerVoices = {'Use Speech settings'}
+    for _, name in ipairs(kokoroNames) do table.insert(playerVoices, name) end
+    local playerVoice = Choice('Kokoro voice', 271)
+    local function SelectedVoice()
+        local entry = Matching.KokoroVoices[playerVoice:GetItem() - 1]
+        return entry and entry.key
+    end
+    Text('Leave Say it like blank to keep the original name.', 14, 22, 377)
+    Text(available and 'This voice reads messages sent by this player in games and replays.'
+        or 'Kokoro is unavailable. Windows speech will be used if available.', 14, 22, 402)
 
     local pronunciations = Matching.CopyPronunciations(config.pronunciations)
     local roster = {}
@@ -245,33 +252,46 @@ function Open(parent)
         local entry = pronunciations[string.lower(name)]
         playerName:SetText(name)
         sayAs:SetText(entry and entry.say or '')
+        local index = 1
+        for i, choice in ipairs(Matching.KokoroVoices) do
+            if entry and choice.key == entry.kokoroVoice then index = i + 1 end
+        end
+        playerVoice:ClearItems()
+        playerVoice:AddItems(playerVoices, index)
     end
     local function KeepPair()
         local name, say = Matching.Trim(playerName:GetText()), Matching.Trim(sayAs:GetText())
-        if name == '' or say == '' then return false end
-        pronunciations[string.lower(name)] = {name = name, say = say}
+        if name == '' then return false end
+        local key, selectedVoice = string.lower(name), SelectedVoice()
+        if say == '' and not selectedVoice then
+            if not pronunciations[key] or not pronunciations[key].kokoroVoice then return false end
+            pronunciations[key] = nil
+            return true
+        end
+        pronunciations[key] = {name = name, say = say ~= '' and say or nil, kokoroVoice = selectedVoice}
         return true
     end
     RefreshPlayers('')
+    FillName('')
     players.OnClick = function(self, index)
         local name = roster[index] or ''
         if KeepPair() then RefreshPlayers(name) end
         FillName(name)
         status:SetText(namesHint)
     end
-    Button('Add another', 10, 302, function()
+    Button('Add another', 10, 323, function()
         if not KeepPair() then
-            status:SetText('Enter a player name and how to say it first.')
+            status:SetText('Enter a name and choose a voice or pronunciation first.')
             return
         end
         RefreshPlayers('')
         FillName('')
         status:SetText('Added to the list. Save to keep your changes.')
     end)
-    Button('Remove', 204, 302, function()
+    Button('Remove', 204, 323, function()
         local key = string.lower(Matching.Trim(playerName:GetText()))
         if not pronunciations[key] then
-            status:SetText('Choose a mapped player to remove their pronunciation.')
+            status:SetText('Choose a mapped player to remove their mapping.')
             return
         end
         pronunciations[key] = nil
@@ -284,7 +304,9 @@ function Open(parent)
             local say = Matching.Trim(sayAs:GetText())
             if say == '' then say = Matching.Trim(playerName:GetText()) end
             if say == '' then status:SetText('Choose or enter a name to test.'); return end
-            local ok = Mention.Speak(say, VoiceSettings())
+            local selectedVoice = SelectedVoice()
+            if selectedVoice then say = say .. ' says, can you send some air support?' end
+            local ok = Mention.Speak(say, VoiceSettings(), selectedVoice)
             status:SetText(ok and 'Testing the name with your selected voice.' or 'Voice unavailable or busy.')
         end)
     end
@@ -347,14 +369,13 @@ function Open(parent)
         end
         local draft = VoiceSettings()
         local hasName = Matching.Trim(playerName:GetText()) ~= ''
-        local hasPronunciation = Matching.Trim(sayAs:GetText()) ~= ''
-        if hasName ~= hasPronunciation then
+        if (hasName and not KeepPair()) or
+            (not hasName and (Matching.Trim(sayAs:GetText()) ~= '' or SelectedVoice())) then
             ShowNames()
-            status:SetText(hasName and 'Enter how to say this name, or use Remove to clear a mapping.'
-                or 'Enter a player name for this pronunciation.')
+            status:SetText(hasName and 'Choose a voice or enter a pronunciation.'
+                or 'Enter a player name for this mapping.')
             return nil
         end
-        KeepPair()
         draft.pronunciations = pronunciations
         draft.enabled, draft.showAll = enabled(), showAll()
         draft.seconds, draft.nicknames, draft.fontSize = value, names:GetText(), size

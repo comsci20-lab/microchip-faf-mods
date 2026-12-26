@@ -21,9 +21,9 @@ Press **Ctrl+Shift+M** and choose **Speech**. Reading is off by default. Turn on
 - Speech reads incoming chat immediately, even with popups off. Common calls such as `e pls`, `need m`, `t3 air`, `acu under attack` and `strat inc` are spoken in full. The original chat and popup text stay unchanged.
 - Replay playback uses the same voice and message filter. Only chat recorded and delivered by FAF can be read. Moving the FAF RE timeline clears queued speech and skips messages during the jump. When signed in to FAF RE, your login identifies your own recorded messages so they stay silent. Offline, all recorded senders are eligible and mentions use your saved nicknames. Resource transfers stay disabled during replays.
 
-### Player pronunciations
+### Player voices and pronunciations
 
-Open **Names** and pick a current or saved player, or type their handle. Enter the spelling you want to hear under **Say it like**. For example, try `R4yne` and `Rain`. **Test name** uses the current voice, speed and volume without saving. Use **Add another** to enter multiple names. **Remove** clears the selected mapping. Click **Save** to keep your changes in your profile.
+Open **Names** and pick a current or saved player, or type their handle. Choose a **Kokoro voice** to read messages from that sender in live games and replays. **Use Speech settings** restores the default. Voice selection works even with sender names turned off. Optionally enter the spelling you want to hear under **Say it like**. For example, try `R4yne` and `Rain`. **Test name** uses the current voice, speed and volume without saving. Use **Add another** to enter multiple names. **Remove** clears the selected mapping. Click **Save** to keep your changes in your profile.
 
 The voice uses these spellings for sender names and whole names within messages. Matching ignores ASCII letter case. Turning off sender names still lets you hear pronunciations within the message. The original text, mention filters and resource recipients stay unchanged.
 

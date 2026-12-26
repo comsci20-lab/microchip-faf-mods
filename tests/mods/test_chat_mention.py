@@ -489,6 +489,50 @@ class PopupDeliveryTests(unittest.TestCase):
         self.assertEqual(self.g.spoken[2][2], 1)
         self.assertEqual(len(self.g.kokoro), 2)
 
+    def test_player_voice_without_pronunciation_and_reset(self):
+        self.mock_kokoro()
+        self.mock_settings()
+        self.lua.execute("""
+            armies[2].human=true
+            openSettings()
+            click('Names')
+            choices[5]:select(2)
+            assert(choices[6].items[1]=='Use Speech settings')
+            choices[6].index=3
+            click('Test name')
+            assert(kokoro[1][2]=='bf_emma')
+            click('Save')
+            assert(config.pronunciations.scout.kokoroVoice=='bf_emma' and not config.pronunciations.scout.say)
+            openSettings()
+            click('Names')
+            choices[5]:select(2)
+            assert(choices[6].index==3 and dialog.edits[5].text=='')
+            choices[6].index=1
+            click('Save')
+            assert(not config.pronunciations.scout)
+        """)
+
+    def test_player_voice_is_selected_by_sender_including_replays(self):
+        self.mock_kokoro()
+        self.lua.execute("""
+            config.enabled=false
+            config.speech=true
+            config.pronunciations={{name='Scout',kokoroVoice='bf_emma'},{name='Ally',say='Al',kokoroVoice='am_michael'}}
+            mods['/mods/Microchip-Chat-Mention/modules/mentions.lua'].Save(config)
+        """)
+        self.receive(1, 'Scout', 'Hello Ally')
+        self.receive(2, 'SCOUT', 'Another message')
+        self.receive(3, 'Someone', 'Scout')
+        self.g.replay = True
+        self.mentions.Settings().speakNames = False
+        self.receive(4, 'Ally', 'Hi Scout')
+        self.assertEqual([(r[1],r[2]) for r in self.g.kokoro.values()], [
+            ('Scout says, Hello Al','bf_emma'), ('Another message','bf_emma'),
+            ('Someone says, Scout','af_heart'), ('Hi Scout','am_michael')])
+        self.g.unavailable = True
+        self.receive(5, 'Scout', 'Fallback')
+        self.assertEqual(self.g.spoken[1][1], 'Fallback')
+
     def test_names_preview_apply_remove_and_cancel(self):
         self.mock_kokoro()
         self.mock_settings()

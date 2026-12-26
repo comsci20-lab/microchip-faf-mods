@@ -62,13 +62,13 @@ function Quiet()
     return muted or listening
 end
 
-function Spoken(text)
-    lastRead = text
+function Spoken(text, playerVoice)
+    lastRead = {text=text, voice=playerVoice}
 end
 
-local function Say(text)
+local function Say(text, playerVoice)
     if text then
-        import('/mods/Microchip-Chat-Mention/modules/mentions.lua').Speak(text, config)
+        import('/mods/Microchip-Chat-Mention/modules/mentions.lua').Speak(text, config, playerVoice)
     end
 end
 
@@ -136,13 +136,21 @@ local function Finish(text, confident)
     if action == 'mute' or action == 'unmute' then
         muted = action == 'mute'
         Notice(muted and 'Chat speech muted' or 'Chat speech enabled')
-    elseif action == 'repeat' then Say(lastRead)
+    elseif action == 'repeat' and lastRead then Say(lastRead.text, lastRead.voice)
     elseif action == 'last' or action == 'three' then
-        local lines = {}
+        if not history[1] then Notice('No recent chat'); return end
+        local lines, playerVoice = {}
         for i = math.min(table.getn(history), action == 'last' and 1 or 3), 1, -1 do
+            local mapping = config.pronunciations[string.lower(history[i].name)]
+            local nextVoice = mapping and mapping.kokoroVoice
+            if lines[1] and nextVoice ~= playerVoice then
+                Say(table.concat(lines, '. '), playerVoice)
+                lines = {}
+            end
+            playerVoice = nextVoice
             table.insert(lines, history[i].name .. ' says, ' .. history[i].text)
         end
-        if lines[1] then Say(table.concat(lines, '. ')) else Notice('No recent chat') end
+        Say(table.concat(lines, '. '), playerVoice)
     elseif not action then
         pending = result
         if config.quickSend and confident and result.explicit and result.id == 'allies'
