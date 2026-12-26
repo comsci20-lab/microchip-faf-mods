@@ -10,7 +10,7 @@ local function Open(parent)
     if window and not IsDestroyed(window) then return window end
     parent = parent or GetFrame(0)
     local panel = Group(parent)
-    panel.Width:Set(L.ScaleNumber(520)); panel.Height:Set(L.ScaleNumber(354))
+    panel.Width:Set(L.ScaleNumber(520)); panel.Height:Set(L.ScaleNumber(476))
     local bg = Bitmap(panel); bg:SetSolidColor('ff0c1520'); L.FillParent(bg, panel); bg:DisableHitTest()
     local popup = Popup(parent, panel)
     window = popup
@@ -37,22 +37,29 @@ local function Open(parent)
     Change(0)
     Button('- 1 second', 35, 88, function() Change(-1) end)
     Button('+ 1 second', 315, 88, function() Change(1) end)
-    local status = Text('Preview a warning. One voice plays at a time.', 14, 22, 145, 'ffb3cbd7')
+    local status = Text('Tick alerts to enable them. Preview plays even when off.', 14, 22, 145, 'ffb3cbd7')
     local function Preview(index)
         return function()
             if Alerts.Play(index) then
-                status:SetText('Low below 10% storage. Depleted at zero.')
+                status:SetText('Low below 10%. Depleted at zero. Full at 100%.')
             else
                 status:SetText('Wait for the current warning to finish.')
             end
         end
     end
-    Button('Energy low', 35, 175, Preview(1))
-    Button('Mass low', 315, 175, Preview(2))
-    Button('Energy depleted', 35, 223, Preview(3))
-    Button('Mass depleted', 315, 223, Preview(4))
-    Button('Save', 35, 290, function() Alerts.Save(seconds); popup:Close() end)
-    Button('Cancel', 315, 290, function() popup:Close() end)
+    local selected = {}
+    local function AlertRow(index, label)
+        local top = 173 + (index - 1) * 46
+        selected[label] = Alerts.Enabled(index)
+        local box = UI.CreateCheckbox(panel, '/CHECKBOX/', label, true, 14)
+        L.AtLeftTopIn(box, panel, 35, top + 8)
+        box:SetCheck(selected[label], true)
+        box.OnCheck = function(self, checked) selected[label] = checked end
+        Button('Preview', 315, top, Preview(index))
+    end
+    for index, label in ipairs(Alerts.Choices()) do AlertRow(index, label) end
+    Button('Save', 35, 418, function() Alerts.Save(seconds, selected); popup:Close() end)
+    Button('Cancel', 315, 418, function() popup:Close() end)
     return popup
 end
 

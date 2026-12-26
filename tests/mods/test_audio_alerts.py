@@ -12,8 +12,9 @@ class AudioAlerts(unittest.TestCase):
         self.run_lua = self.lua.execute
         self.run_lua("""
             function import() return _G end
-            function GetFromCurrentProfile() return saved end
-            function SetToCurrentProfile(_, value) saved = value end
+            local saved = {}
+            function GetFromCurrentProfile(key) return saved[key] end
+            function SetToCurrentProfile(key, value) saved[key] = value end
             function SavePreferences() flushed = true end
             function GetSystemTimeSeconds() return time end
             function Sound(info) return info end
@@ -57,4 +58,44 @@ class AudioAlerts(unittest.TestCase):
             check(14, 0, 0, 3)
             check(16, 10, 20)
             check(17, 10, 20)
+        """)
+
+    def test_full_and_refill(self):
+        self.run_lua("""
+            check(0, 100, 199)
+            check(1, 100, 200, 5)
+            check(3, 100, 199)
+            check(4, 100, 200)
+            check(6, 100, 200, 5)
+            check(8, 100, 0, 4)
+            check(10, 100, 20)
+            check(12, 100, 200, 5)
+        """)
+
+    def test_individual_switches(self):
+        self.run_lua("""
+            local selected = {}
+            for i, label in ipairs(Choices()) do
+                assert(Enabled(i))
+                selected[label] = false
+            end
+            Save(9, selected)
+            check(0, 1, 1)
+            check(2, 0, 0)
+            check(4, 100, 200)
+            Save(9, { ['Energy low']=false, ['Mass full']=false })
+            assert(not Enabled(1) and Enabled(2) and not Enabled(5) and Delay()==9)
+            check(6, 1, 1, 2)
+            check(8, 1, 200)
+            check(10, 0, 200, 3)
+            check(12, 100, 0, 4)
+        """)
+
+    def test_full_waits_for_energy_and_skips_stale_alert(self):
+        self.run_lua("""
+            check(0, 0, 200, 3)
+            check(1, 0, 200)
+            check(2, 0, 150)
+            check(5, 0, 200, 3)
+            check(7, 0, 200, 5)
         """)
