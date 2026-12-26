@@ -8,6 +8,7 @@ import zipfile
 
 # tag prefix: installation folder, release title, requirements
 MODS = {
+    'audio-alerts': ('Microchip-Audio-Alerts', 'Microchip Audio Alerts', 'Restart FAF after enabling. UI Mod Tools is optional for settings.'),
     'chat-mention': ('Microchip-Chat-Mention', 'microchipChatToaster', 'Current FAF and UI Mod Tools for the options screen.'),
     'client-test': ('Microchip-Client-Test', 'microchipLocalClientTestRecorder', 'Diagnostic recorder; updated Microchip x64 engine for additional network metrics.'),
     'enemy-unit-alert': ('Microchip-Enemy-Unit-Alert', 'microchipEnemyUnitAlert', 'Unranked games only. All players need the same version installed. Install UI Mod Tools to configure your alerts.'),
