@@ -1,5 +1,17 @@
 # Microchip chat toaster
 
+### Voice commands
+
+Use a Windows FAF RE build with `MicrochipDictation`. Run `python tools/chat-voice/install.py` from the client repository with 64-bit Python 3.12. It installs a private Whisper.cpp environment and the English Base model under `%LOCALAPPDATA%/Microchip/faf-voice`. Copying the Lua mod alone does not install recognition.
+
+In a live game press **Ctrl+Shift+M → Commands** and try **Test mic**. Keep the input ID blank for the Windows default, or enter a numeric input ID printed by the installer. Enable commands and save. The first use asks for microphone permission. Recognition runs locally, keeps audio in memory and stops on loss of game focus. Other UI mods can read the resulting text. Wake mode listens for speech throughout focused play. Push to talk and popup mode only open the microphone for dictation.
+
+- Hold Mouse 4 until you finish speaking, or click **Voice reply** under a message and pause to finish. Wait for the listening panel before speaking. Choose a different key if your game already binds Mouse 4.
+- Say “Team, need air”, “All chat, good game”, “Message Husky, need mass” or “Reply, on my way”. Reply uses the last incoming channel at recording start. Clicking a popup locks that message. Private replies go to its sender. Add a pronunciation under **Names** if recognition spells a name differently.
+- Review the recipient and message. Click **Send** or **Cancel**, or use another push-to-talk command. In wake mode prefix each command with “Commander” or your chosen word. Discarded and expired drafts are never sent. Quick send applies only to clear, explicit ally messages outside wake mode. Reading drafts also forces preview.
+- Say “Read last message”, “Read last three messages”, “Repeat”, “Mute chat” or “Unmute chat”. These affect local playback. Incoming speech is configured separately under **Speech**.
+- The recogniser can mishear names, numbers and shorthand. Keep quick send off until you have checked your setup. Voice commands are unavailable in replays, while observing and after the game ends.
+
 ### Offline speech
 
 Press **Ctrl+Shift+M** and choose **Speech**. Reading is off by default. Turn on **Read incoming messages aloud**, choose all incoming chat, team chat or mentions, and select your engine. Adjust speed, volume and whether to include the sender's name. **Test voice** previews your choices without saving. **Save** applies all settings pages. **Close** discards edits.

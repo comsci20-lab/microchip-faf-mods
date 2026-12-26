@@ -18,10 +18,16 @@ function Open(parent)
     local popup = Popup(parent, root)
     window = popup
     local oldClosed = popup.OnClosed
-    popup.OnClosed = function(self) window = nil; oldClosed(self) end
+    local testing
+    popup.OnClosed = function(self)
+        if testing then Mention.TestMic(nil) end
+        window = nil; oldClosed(self)
+    end
+    local commandPage = Group(root)
+    commandPage:Hide()
     local popupPage, speechPage, namesPage = Group(root), Group(root), Group(root)
     -- The pages overlap Save and Close. Only their child controls should take clicks.
-    for _, page in ipairs({popupPage, speechPage, namesPage}) do
+    for _, page in ipairs({popupPage, speechPage, namesPage, commandPage}) do
         L.FillParent(page, root)
         page:DisableHitTest()
     end
@@ -47,7 +53,7 @@ function Open(parent)
         return b
     end
     local config = Mention.Settings()
-    Text('microchipChatToaster', 24, 22, 15, 'ff59e0cf')
+    Text('Popups', 22, 22, 15, 'ff59e0cf')
     Text('Player name is detected automatically. Nicknames are additional matches.', 13, 22, 53)
     Text('Your player name: ' .. (Mention.PlayerName() ~= '' and Mention.PlayerName() or '(available in game)'), 14, 22, 83)
     Text('Nicknames (separate with commas)', 15, 22, 120)
@@ -107,24 +113,34 @@ function Open(parent)
     local popupHint = 'Test Popup is immediate. Save to keep changes for incoming messages.'
     local namesHint = 'Save keeps all pronunciation changes. Close discards them.'
     local function ShowPopups()
+        commandPage:Hide()
         speechPage:Hide(); namesPage:Hide(); popupPage:Show()
         status:SetText(popupHint)
     end
     local function ShowSpeech()
+        commandPage:Hide()
         popupPage:Hide(); namesPage:Hide(); speechPage:Show()
         status:SetText(supported and 'Test voice uses these settings immediately. Save to keep changes.'
             or 'Speech requires a Windows FAF RE build with Microchip speech support.')
     end
     local function ShowNames()
+        commandPage:Hide()
         popupPage:Hide(); speechPage:Hide(); namesPage:Show()
         status:SetText(namesHint)
     end
+    local function ShowCommands()
+        popupPage:Hide(); speechPage:Hide(); namesPage:Hide(); commandPage:Show()
+        status:SetText(rawget(_G, 'MicrochipDictation') and 'Say Reply, Team, All chat or Message followed by a player name.'
+            or 'Requires the updated Windows FAF RE client and the local voice helper.')
+    end
+    Button('Commands', 128, 8, ShowCommands)
     Button('Speech', 286, 8, ShowSpeech)
     Button('Names', 445, 8, ShowNames)
     Button('Test Popup', 10, 462, function() preview() end)
 
     panel = speechPage
-    Text('Text to speech', 24, 22, 15, 'ff59e0cf')
+    Text('Speech', 22, 22, 15, 'ff59e0cf')
+    Button('Commands', 128, 8, ShowCommands)
     Button('Popups', 286, 8, ShowPopups)
     Button('Names', 445, 8, ShowNames)
     Text('Read chat in live games and replays, even when popups are off.', 13, 22, 55)
@@ -186,7 +202,8 @@ function Open(parent)
     end
 
     panel = namesPage
-    Text('Pronunciations', 24, 22, 15, 'ff59e0cf')
+    Text('Names', 22, 22, 15, 'ff59e0cf')
+    Button('Commands', 128, 8, ShowCommands)
     Button('Popups', 286, 8, ShowPopups)
     Button('Speech', 445, 8, ShowSpeech)
     Text('Pick a current or saved player, or type a name below.', 14, 22, 55)
@@ -272,6 +289,49 @@ function Open(parent)
         end)
     end
 
+    panel = commandPage
+    Text('Voice', 22, 22, 15, 'ff59e0cf')
+    Button('Popups', 128, 8, ShowPopups)
+    Button('Speech', 286, 8, ShowSpeech)
+    Button('Names', 445, 8, ShowNames)
+    local enabledVoice = Check('Enable offline voice commands in live games', 60, config.commands)
+    local activation = Choice('Activation', 94, {'Push to talk', 'Wake word (listens while focused)', 'Popup replies only'}, config.activation)
+    local key = Choice('Hold to talk', 134, {'Mouse 4', 'Mouse 5', 'F8', 'F9', 'F10', 'Right Ctrl'}, config.talkKey)
+    local channel = Choice('Default chat', 174, {'Allies', 'All chat (preview required)'}, config.defaultChat == 'all' and 2 or 1)
+    Text('Wake word', 15, 22, 224)
+    local wake = Input(config.wakeWord, 190, 219, 180, 20)
+    Text('Input ID', 15, 392, 224)
+    local device = Input(config.inputID, 479, 219, 100, 3)
+    Text('Blank input uses Windows default. The helper installer lists input IDs.', 13, 22, 255)
+    local quick = Check('Send clear team commands immediately after dictation', 286, config.quickSend)
+    local read = Check('Read drafts aloud before sending (always preview)', 319, config.readDraft)
+    local words = Check('Use FAF shorthand for common unit and tech names', 352, config.fafWords)
+    local micSound = Check('Play a sound when recording starts', 382, config.micSound)
+    local sentSound = Check('Play a sound when sending a voice message', 411, config.sentSound)
+    local function Commands(draft)
+        local word, id = string.lower(Matching.Trim(wake:GetText())), Matching.Trim(device:GetText())
+        if not string.find(word, '^[a-z][a-z]+$') or not string.find(id, '^%d*$') then
+            ShowCommands(); status:SetText('Use one English wake word and a numeric or blank input ID.')
+            return nil
+        end
+        draft.commands, draft.activation, draft.talkKey = enabledVoice(), activation:GetItem(), key:GetItem()
+        draft.wakeWord, draft.inputID = word, id
+        draft.defaultChat = channel:GetItem() == 2 and 'all' or 'allies'
+        draft.quickSend, draft.readDraft, draft.fafWords = quick(), read(), words()
+        draft.micSound, draft.sentSound = micSound(), sentSound()
+        return draft
+    end
+    Button('Test mic', 10, 462, function()
+        local draft = Commands({})
+        if not draft then return end
+        if not rawget(_G, 'MicrochipDictation') or SessionIsReplay() or IsObserver() then
+            status:SetText('Test in a live game with the updated Windows client.'); return
+        end
+        testing = true
+        Mention.TestMic(draft)
+        status:SetText('Test only. No message will be sent. Save or close to resume.')
+    end)
+
     panel = root
     status = Text(popupHint, 12, 22, 439, 'ff9fb1c2')
     local function Draft()
@@ -300,7 +360,7 @@ function Open(parent)
         draft.seconds, draft.nicknames, draft.fontSize = value, names:GetText(), size
         draft.simulation, draft.sound = simulation(), sound()
         draft.speech, draft.speechMode, draft.speakNames = speech(), modes[mode:GetItem()], speakNames()
-        return draft
+        return Commands(draft)
     end
     preview = function()
         local draft = Draft()
@@ -312,7 +372,7 @@ function Open(parent)
     end
     Button('Save', 204, 462, function()
         local draft = Draft()
-        if draft then Mention.Save(draft); popup:Close() end
+        if draft then testing = false; Mention.Save(draft); popup:Close() end
     end)
     Button('Close', 398, 462, function() popup:Close() end)
     return popup

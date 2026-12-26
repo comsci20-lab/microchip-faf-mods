@@ -9,7 +9,7 @@ local batchSeconds, batchLimit = 5, 20
 local omitted = 0
 local speechGeneration = 0
 local maxPopupSpeechAge = 35
-local lastSpokenSender
+local lastSpokenSender, voice
 
 local function StopSpeech()
     speechGeneration = speechGeneration + 1
@@ -36,13 +36,33 @@ local function UpdateTimer()
     if not timer or IsDestroyed(timer) then return end
     local config = Settings()
     local replaySpeech = config.speech and SessionIsReplay() and rawget(_G, 'MicrochipSpeak') ~= nil
-    timer:SetNeedsFrameUpdate(deadline ~= nil or (config.enabled and config.simulation) or replaySpeech)
+    timer:SetNeedsFrameUpdate(voice ~= nil or deadline ~= nil or (config.enabled and config.simulation) or replaySpeech)
+end
+
+local function SetVoice(config, test)
+    if voice then
+        voice.Stop()
+        voice = nil
+        -- Old reply buttons refer to the previous capture session.
+        batch, deadline, omitted = nil, nil, 0
+        import('/mods/Microchip-Chat-Mention/modules/popup.lua').Clear()
+    end
+    if (config.commands or test) and not SessionIsReplay() and timer and not IsDestroyed(timer) then
+        voice = import('/mods/Microchip-Chat-Mention/modules/voice.lua')
+        voice.Start(config, test)
+    end
+    UpdateTimer()
+end
+
+function TestMic(draft)
+    SetVoice(draft and Matching.Normalize(draft) or Settings(), draft ~= nil)
 end
 
 function Save(value)
     settings = Matching.Normalize(value)
     Prefs.SetToCurrentProfile('microchip_chat_mention', settings)
     StopSpeech()
+    SetVoice(settings)
     nextSimulation = nil
     if not settings.enabled then
         batch, deadline, omitted = nil, nil, 0
@@ -91,7 +111,7 @@ end
 function Receive(sender, message, entry)
     local config = Settings()
     local speech = config.speech and rawget(_G, 'MicrochipSpeak')
-    if not config.enabled and not speech then return end
+    if not config.enabled and not speech and not voice then return end
     if type(sender) ~= 'string' or sender == '' or type(message) ~= 'table' then return end
     if type(message.text) ~= 'string' or message.to == 'notify' then return end
     if entry.Camera or entry.Location or (entry.Type and entry.Type ~= 'Chat') then return end
@@ -107,12 +127,13 @@ function Receive(sender, message, entry)
     local requests = config.enabled and requested
     if requests and (message.Observer or not Requests.Eligible(entry.ArmyID, sender)) then requests = nil end
     local popup = config.enabled and (matched or config.showAll or requests)
-    if not popup and not speak then return end
+    if not popup and not speak and not voice then return end
     local now = GetSystemTimeSeconds()
     for key, seen in pairs(recent) do if now - seen > 2 then recent[key] = nil end end
     local key = sender .. '\0' .. tostring(message.Id or message.text) .. '\0' .. tostring(message.to)
     if recent[key] then return end
     recent[key] = now
+    local reply = voice and voice.Receive(sender, message, entry.ArmyID)
     local onDisplay
     if speak then
         -- The same line can arrive a second time without its sim ID.
@@ -124,13 +145,17 @@ function Receive(sender, message, entry)
             local text = Matching.SpokenText(original, requested, config.pronunciations)
             -- Popups can wait behind spoken messages. Compare senders in playback order.
             local function ReadMessage()
+                if voice and voice.Quiet() then return end
                 local prefix = ''
                 if config.speakNames and login ~= lastSpokenSender then
                     local pronunciation = config.pronunciations[login]
                     prefix = (pronunciation and pronunciation.say or sender) .. ' says, '
                 end
                 local body = string.len(prefix) + string.len(text) > 2048 and original or text
-                if Speak(prefix .. body, config) then lastSpokenSender = login end
+                if Speak(prefix .. body, config) then
+                    lastSpokenSender = login
+                    if voice then voice.Spoken(prefix .. body) end
+                end
             end
             if popup then
                 -- A batch can wait behind another popup or span multiple pages.
@@ -163,7 +188,7 @@ function Receive(sender, message, entry)
     end
     table.insert(batch, {
         sender = sender, text = message.text, matched = matched, onDisplay = onDisplay,
-        target = entry.ArmyID, requests = requests,
+        target = entry.ArmyID, requests = requests, reply = reply,
         channel = message.to == 'allies' and 'ALLIES' or (type(message.to) == 'number' and 'PRIVATE' or 'ALL'),
         seconds = config.seconds,
         sound = config.sound,
@@ -186,9 +211,11 @@ function Start()
     local onDestroy = timer.OnDestroy
     timer.OnDestroy = function(self)
         StopSpeech()
+        if voice then voice.Stop(); voice = nil end
         if onDestroy then onDestroy(self) end
     end
     timer.OnFrame = function()
+        if voice then voice.Tick() end
         local config = Settings()
         -- Stop a queued line even when the skipped section has no chat.
         if config.speech and SessionIsReplay() then ReplaySeeking() end
@@ -207,5 +234,5 @@ function Start()
             sound = config.sound, fontSize = config.fontSize,
         })
     end
-    UpdateTimer()
+    SetVoice(Settings())
 end

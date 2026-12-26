@@ -107,6 +107,10 @@ ShowNext = function()
                 onDisplay = index == 1 and message.onDisplay or nil,
             })
         end
+        if message.reply then
+            lineHeight = math.max(lineHeight, 27)
+            table.insert(rows, {reply=message.reply})
+        end
         if message.requests and Requests.Eligible(message.target, message.sender) then
             lineHeight = math.max(lineHeight, 27)
             for _, resource in ipairs({'Mass', 'Energy'}) do
@@ -144,7 +148,16 @@ ShowNext = function()
             if labels[i] then labels[i]:Destroy(); labels[i] = nil end
             local row = rows[(page - 1) * visible + i]
             local y = 41 + (i - 1) * lineHeight
-            if row and row.resource then
+            if row and row.reply then
+                local button = Box(panel, 23, y, width - 46, 24, 'ff16394b')
+                Text(button, 'Voice reply  /  ' .. row.reply.name, 13, 8, 3, 'ff59e0cf')
+                button.HandleEvent = function(self, event)
+                    if event.Type ~= 'ButtonPress' or not Active() then return false end
+                    import('/mods/Microchip-Chat-Mention/modules/voice.lua').Reply(row.reply)
+                    return true
+                end
+                labels[i] = button
+            elseif row and row.resource then
                 labels[i] = GiftRow(panel, row, y, width - 46, Active)
             elseif row then
                 labels[i] = Text(panel, row.text, fontSize, 23, y, row.color)
@@ -272,4 +285,60 @@ function PushBatch(messages, omitted)
     table.insert(queue, messages)
     local ok, problem = pcall(ShowNext)
     if not ok then Clear(); WARN('Microchip chat toaster popup: ' .. tostring(problem)) end
+end
+
+-- Keep dictation independent of the timed notification queue.
+local voicePanel, meter
+function VoiceLevel(percent)
+    if meter and not IsDestroyed(meter) then
+        meter.Width:Set(L.ScaleNumber(math.max(1, math.min(100, percent))))
+    end
+end
+
+function VoicePanel(title, body, action, accept, cancel)
+    if voicePanel and not IsDestroyed(voicePanel) then voicePanel:Destroy() end
+    voicePanel, meter = nil, nil
+    if not title then return end
+    local frame = GetFrame(0)
+    local width = math.min(620, frame.Width() / L.ScaleNumber(1) - 40)
+    local panel = Group(frame)
+    voicePanel = panel
+    panel.Width:Set(L.ScaleNumber(width))
+    panel.Depth:Set(frame:GetTopmostDepth() + 30)
+    L.AtHorizontalCenterIn(panel, frame)
+    L.AtVerticalCenterIn(panel, frame)
+    local background = Box(panel, 0, 0, width, 1, 'fa0c1520')
+    background:DisableHitTest()
+    local y = 12
+    local function Paragraph(value, color)
+        if value == '' then return end
+        local measure = Text(panel, '', 16, 18, y)
+        local lines = Wrap(value, L.ScaleNumber(width - 36), function(t) return measure:GetStringAdvance(t) end)
+        measure:Destroy()
+        for _, line in ipairs(lines) do
+            Text(panel, line, 16, 18, y, color)
+            y = y + 23
+        end
+    end
+    Paragraph(title, 'ff59e0cf')
+    Paragraph(body, 'fff1f6ff')
+    local function Button(x, label, fn)
+        local button = Box(panel, x, y + 8, 112, 30, 'ff1c4256')
+        L.AtCenterIn(Text(button, label, 15, 0, 0), button)
+        button.HandleEvent = function(self, event)
+            if event.Type ~= 'ButtonPress' then return false end
+            fn()
+            return true
+        end
+    end
+    if action == 'Finish' and width > 380 then
+        local start = math.floor((width - 100) / 2)
+        Box(panel, start, y + 20, 100, 6, 'ff263645'):DisableHitTest()
+        meter = Box(panel, start, y + 20, 1, 6, 'ff59e0cf')
+        meter:DisableHitTest()
+    end
+    if accept then Button(width - 130, action, accept) end
+    if cancel then Button(18, 'Cancel', cancel); y = y + 40 end
+    panel.Height:Set(L.ScaleNumber(y + 12))
+    background.Height:Set(L.ScaleNumber(y + 12))
 end

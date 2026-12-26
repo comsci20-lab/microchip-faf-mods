@@ -87,6 +87,128 @@ class PopupDeliveryTests(unittest.TestCase):
             if message.onDisplay:
                 message.onDisplay()
 
+    def setup_commands(self):
+        self.lua.execute("""
+            sent, channel = {}, 'all'
+            function MicrochipDictation(command)
+                if command == 'poll' then return event end
+                return 'loading'
+            end
+            function pulse(value)
+                now, event = now + 0.2, value
+                timer.OnFrame()
+            end
+            mods['/mods/Microchip-Chat-Mention/modules/popup.lua'].VoicePanel = function(title, body, label, ok, cancel)
+                panel = {title=title, body=body, ok=ok, cancel=cancel}
+            end
+            mods['/lua/ui/game/chat/ChatModel.lua'] = {GetSingleton=function()
+                return {Recipient=function() return channel end}
+            end}
+            mods['/lua/ui/game/chat/ChatController.lua'] = {
+                SetRecipient=function(id) channel=id end,
+                Send=function(text) table.insert(sent, {channel,text}) end
+            }
+        """)
+        for module in ('commands', 'voice'):
+            rel = f'modules/{module}.lua'
+            self.g.loadMod((MOD / rel).read_text(), f'/mods/Microchip-Chat-Mention/{rel}')
+        self.mentions.Save(self.lua.table(commands=True, quickSend=True, enabled=False))
+        self.g.pulse('ready')
+
+    def test_voice_locks_private_reply_and_restores_chat(self):
+        self.setup_commands()
+        self.lua.execute("""
+            OnReceive('Scout',{army=2,text='Need mass',to=1})
+            pulse('begin')
+            OnReceive('Ally',{army=3,text='Need energy',to='all'})
+            pulse('final Reply, sending now.')
+            assert(not sent[1] and panel.title == 'Review  /  PRIVATE  /  Scout')
+            panel.ok()
+            assert(sent[1][1]==2 and sent[1][2]=='sending now.' and channel=='all')
+            pulse('begin')
+            pulse('final Reply, hello.')
+            assert(panel.title=='Review  /  ALL CHAT')
+            panel.cancel()
+            assert(not sent[2])
+        """)
+
+    def test_voice_confirmations_and_guards(self):
+        self.setup_commands()
+        self.lua.execute("""
+            pulse('begin')
+            pulse('review Team, build tech three anti air.')
+            assert(not sent[1] and panel.body=='build T3 AA.')
+            pulse('begin')
+            pulse('final Send.')
+            assert(sent[1][1]=='allies' and channel=='all')
+            pulse('begin')
+            pulse('final Team, hold.')
+            assert(sent[2][1]=='allies')
+            pulse('begin')
+            pulse('final Message Scout, hello.')
+            armies[2].nickname = 'Other'
+            panel.ok()
+            pulse('begin')
+            pulse('final Team, /quit')
+            pulse('begin')
+            pulse('final Message Unknown, hello.')
+            assert(not sent[3] and not panel.ok)
+            pulse('begin')
+            replay = true
+            pulse('final Team, stop.')
+            assert(not sent[3])
+        """)
+
+    def test_voice_names_history_and_ambiguity(self):
+        self.setup_commands()
+        self.lua.execute("""
+            local m = mods['/mods/Microchip-Chat-Mention/modules/mentions.lua']
+            m.Save({commands=true, enabled=false, speech=true, pronunciations={{name='Scout',say='Ranger'}}})
+            pulse('ready')
+            pulse('begin')
+            pulse('final Message Ranger, move.')
+            assert(panel.title=='Review  /  PRIVATE  /  Scout')
+            panel.cancel()
+            armies[3].nickname='Ranger'
+            pulse('begin')
+            pulse('final Message Ranger, move.')
+            assert(not panel.ok and not sent[1])
+            OnReceive('Scout',{army=2,text='Hello',to='allies'})
+            pulse('begin')
+            pulse('final Mute chat.')
+            local count = table.getn(spoken)
+            OnReceive('Ranger',{army=3,text='Test',to='allies'})
+            assert(table.getn(spoken)==count)
+            pulse('begin')
+            pulse('final Read last three messages.')
+            assert(spoken[count+1][1]=='Scout says, Hello. Ranger says, Test')
+            pulse('begin')
+            pulse('final Unmute chat.')
+            pulse('begin')
+            pulse('final All chat, good game.')
+            assert(panel.title=='Review  /  ALL CHAT')
+            now = now + 30
+            pulse('final Send.')
+            assert(not sent[1] and not panel.ok)
+        """)
+
+    def test_voice_popup_and_mic_test_never_change_target(self):
+        self.setup_commands()
+        self.lua.execute("""
+            local v = mods['/mods/Microchip-Chat-Mention/modules/voice.lua']
+            v.Reply(v.Receive('Scout', {to=1,text='test'}, 2))
+            pulse('begin')
+            pulse('final Team, hi')
+            assert(panel.title=='Review  /  PRIVATE  /  Scout')
+            pulse('blur')
+            assert(not panel.ok)
+            mods['/mods/Microchip-Chat-Mention/modules/mentions.lua'].TestMic(config)
+            pulse('ready')
+            pulse('begin')
+            pulse('final Team, testing')
+            assert(not sent[1])
+        """)
+
     def test_speech_waits_for_display_even_after_batch_is_queued(self):
         self.mentions.Save(self.lua.table_from(dict(speech=True, showAll=True, speakNames=False)))
         self.receive(0, 'Scout', 'first')
@@ -298,9 +420,9 @@ class PopupDeliveryTests(unittest.TestCase):
         """)
         self.lua.execute((MOD / 'modules/options.lua').read_text())
 
-    def test_settings_footer_on_both_pages(self):
+    def test_settings_footer_on_all_pages(self):
         self.mock_settings()
-        for page, seconds in [('Popups', 18), ('Speech', 24), ('Names', 30)]:
+        for page, seconds in [('Popups', 18), ('Speech', 24), ('Names', 30), ('Commands', 33)]:
             for action in ('Save', 'Close'):
                 with self.subTest(page=page, action=action):
                     self.g.openSettings().text = str(seconds if action == 'Save' else 31)
