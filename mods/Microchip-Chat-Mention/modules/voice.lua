@@ -103,7 +103,7 @@ local function Send()
     local model = import('/lua/ui/game/chat/ChatModel.lua').GetSingleton()
     local previous = model.Recipient()
     chat.SetRecipient(draft.id)
-    local ok = model.Recipient() == draft.id and pcall(chat.Send, draft.text, false)
+    local ok = model.Recipient() == draft.id and pcall(chat.SendDictated or chat.Send, draft.text, false)
     chat.SetRecipient(previous)
     if not ok then Notice('Could not send voice message')
     elseif config.sentSound then Cue('UI_Comm_UEF_In') end

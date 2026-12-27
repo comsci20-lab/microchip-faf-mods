@@ -1,6 +1,35 @@
 local Mention = import('/mods/Microchip-Chat-Mention/modules/mentions.lua')
 local oldReceive, oldAppend = OnReceive, AppendEntry
 local incoming
+
+-- Both live chat implementations submit exactly once here, after commands,
+-- taunts and invalid recipients have been handled. Never use the receive echo.
+local oldSessionSend = SessionSendChatMessage
+local dictated = false
+function SendDictated(text, attachCamera)
+    dictated = true
+    local ok, err = pcall(Send, text, attachCamera)
+    dictated = false
+    if not ok then error(err) end
+end
+
+local function ForwardToMic(msg)
+    if dictated or not rawget(_G, 'MicrochipDiscordMic') or SessionIsReplay() or IsObserver() then return end
+    if type(msg) ~= 'table' or not msg.Chat or msg.Observer or (msg.to ~= 'all' and msg.to ~= 'allies') then return end
+    if type(msg.text) ~= 'string' or not string.find(msg.text, '%S') or string.find(msg.text, '^%s*/') then return end
+    if Mention.Settings().discordMic and not MicrochipDiscordMic(msg.text) then
+        AppendLocalSystemMessage('DJ Discord Mic unavailable. Start the desktop companion to speak chat.')
+    end
+end
+
+if oldSessionSend then
+    function SessionSendChatMessage(first, second)
+        local result
+        if second then result = oldSessionSend(first, second) else result = oldSessionSend(first) end
+        pcall(ForwardToMic, second or first)
+        return result
+    end
+end
 -- Sim delivery may use an army nickname, or arrive before the client list is available.
 -- FAF stamps an ID before sending; keep only the most recent local sends.
 local sentIds, sentSlot = {}, 1

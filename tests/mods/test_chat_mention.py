@@ -34,6 +34,10 @@ class PopupDeliveryTests(unittest.TestCase):
             function IsDestroyed() return false end
             function IsValidEntry(entry) return entry.Type == 'Chat' end
             function AppendEntry(entry) table.insert(history, entry) end
+            sent, mic = {}, {}
+            function SessionSendChatMessage(a,b) table.insert(sent,b or a) end
+            function MicrochipDiscordMic(text) table.insert(mic,text); return true end
+            function Send(text) SessionSendChatMessage({Chat=true, to='all', text=text}) end
             function SendThroughSim(message) message.Id = 'my-sim-id' end
             function OnReceive(sender, message)
                 if not message.muted then
@@ -77,6 +81,26 @@ class PopupDeliveryTests(unittest.TestCase):
         self.g.now = when
         kwargs.setdefault('to', 'all')
         self.g.OnReceive(sender, self.lua.table_from(dict(text=text, army=army, **kwargs)))
+
+    def test_discord_mic_only_for_opted_in_typed_live_chat(self):
+        self.lua.execute('''
+            Send('default off')
+            local mention = import('/mods/Microchip-Chat-Mention/modules/mentions.lua')
+            mention.Settings().discordMic = true
+            Send('public')
+            SessionSendChatMessage({}, {Chat=true, to='allies', text='team'})
+            SessionSendChatMessage({}, {Chat=true, to=2, text='secret'})
+            Send('/command')
+            SendDictated('dictated')
+            replay = true
+            Send('replay')
+            replay, observer = false, true
+            Send('observer')
+            observer = false
+            mention.Settings().discordMic = false
+            Send('disabled')
+            assert(#sent == 9 and #mic == 2 and mic[1] == 'public' and mic[2] == 'team')
+        ''')
 
     def frame(self, when):
         self.g.now = when

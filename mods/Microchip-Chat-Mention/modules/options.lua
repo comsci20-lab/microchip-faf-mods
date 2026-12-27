@@ -120,8 +120,8 @@ function Open(parent)
     local function ShowSpeech()
         commandPage:Hide()
         popupPage:Hide(); namesPage:Hide(); speechPage:Show()
-        status:SetText(supported and 'Test voice uses these settings immediately. Save to keep changes.'
-            or 'Speech requires a Windows FAF RE build with Microchip speech support.')
+        status:SetText(rawget(_G, 'MicrochipDiscordMic') and 'Start DJ Discord Mic first. Your voice channel can hear team chat. Save to apply.'
+            or 'Discord speech requires the updated Windows FAF RE client and DJ Discord Mic.')
     end
     local function ShowNames()
         commandPage:Hide()
@@ -183,9 +183,7 @@ function Open(parent)
     end
     local volume = Slider('Volume', 340, 0, 100, config.volume)
     local rate = Slider('Speed', 378, -10, 10, config.rate)
-    Text(available and 'Both engines work offline. Windows is the fallback if Kokoro cannot speak.'
-        or 'Kokoro needs the local voice helper. Windows speech is used when available.',
-        13, 22, 414, 'ff9fb1c2')
+    local discordMic = Check('Speak my public and team chat through DJ Discord Mic', 412, config.discordMic)
     local function VoiceSettings()
         return {
             speechEngine = engine:GetItem() == 2 and 'windows' or 'kokoro',
@@ -380,6 +378,7 @@ function Open(parent)
         draft.enabled, draft.showAll = enabled(), showAll()
         draft.seconds, draft.nicknames, draft.fontSize = value, names:GetText(), size
         draft.simulation, draft.sound = simulation(), sound()
+        draft.discordMic = discordMic()
         draft.speech, draft.speechMode, draft.speakNames = speech(), modes[mode:GetItem()], speakNames()
         return Commands(draft)
     end

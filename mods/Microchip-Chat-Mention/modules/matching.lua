@@ -68,6 +68,7 @@ function Normalize(value)
         defaultChat = value.defaultChat == 'all' and 'all' or 'allies',
         readDraft = value.readDraft == true,
         fafWords = value.fafWords ~= false,
+        discordMic = value.discordMic == true,
         speech = value.speech == true,
         speechMode = (value.speechMode == 'allies' or value.speechMode == 'mentions') and value.speechMode or 'all',
         speakNames = value.speakNames ~= false,
