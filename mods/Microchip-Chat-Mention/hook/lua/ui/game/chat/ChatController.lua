@@ -17,7 +17,11 @@ local function ForwardToMic(msg)
     if dictated or not rawget(_G, 'MicrochipDiscordMic') or SessionIsReplay() or IsObserver() then return end
     if type(msg) ~= 'table' or not msg.Chat or msg.Observer or (msg.to ~= 'all' and msg.to ~= 'allies') then return end
     if type(msg.text) ~= 'string' or not string.find(msg.text, '%S') or string.find(msg.text, '^%s*/') then return end
-    if Mention.Settings().discordMic and not MicrochipDiscordMic(msg.text) then
+    local config = Mention.Settings()
+    if not config.discordMic then return end
+    -- Only the local pipe gets this flag. Never modify the game message.
+    local payload = config.discordMonitor and ('\001DJM\001' .. msg.text) or msg.text
+    if not MicrochipDiscordMic(payload) then
         AppendLocalSystemMessage('DJ Discord Mic unavailable. Start the desktop companion to speak chat.')
     end
 end

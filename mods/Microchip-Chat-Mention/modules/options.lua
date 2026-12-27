@@ -157,20 +157,20 @@ function Open(parent)
         return combo
     end
     local modes = {'all', 'allies', 'mentions'}
-    local mode = Choice('Messages', 151, {'All incoming chat', 'Team chat only', 'Mentions only'},
+    local mode = Choice('Messages', 145, {'All incoming chat', 'Team chat only', 'Mentions only'},
         config.speechMode == 'allies' and 2 or config.speechMode == 'mentions' and 3 or 1)
     local available = Mention.KokoroAvailable()
-    local engine = Choice('Engine', 196, {available and 'Kokoro AI' or 'Kokoro AI (unavailable)', 'Windows'},
+    local engine = Choice('Engine', 185, {available and 'Kokoro AI' or 'Kokoro AI (unavailable)', 'Windows'},
         config.speechEngine == 'windows' and 2 or 1)
     local kokoroNames, selected = {}, 1
     for index, entry in ipairs(Matching.KokoroVoices) do
         table.insert(kokoroNames, entry.name)
         if entry.key == config.kokoroVoice then selected = index end
     end
-    local kokoro = Choice('Kokoro voice', 241, kokoroNames, selected)
+    local kokoro = Choice('Kokoro voice', 225, kokoroNames, selected)
     local voices = {'Windows default'}
     for _, name in ipairs(supported and MicrochipSpeechVoices() or {}) do table.insert(voices, name) end
-    local voice = Choice('Windows voice', 286, voices, voices[config.voice + 1] and config.voice + 1 or 1)
+    local voice = Choice('Windows voice', 265, voices, voices[config.voice + 1] and config.voice + 1 or 1)
     local IntegerSlider = import('/lua/maui/slider.lua').IntegerSlider
     local function Slider(label, y, low, high, initial)
         Text(label, 15, 22, y)
@@ -181,9 +181,10 @@ function Open(parent)
         slider:SetValue(initial)
         return slider
     end
-    local volume = Slider('Volume', 340, 0, 100, config.volume)
-    local rate = Slider('Speed', 378, -10, 10, config.rate)
-    local discordMic = Check('Speak my public and team chat through DJ Discord Mic', 412, config.discordMic)
+    local volume = Slider('Volume', 311, 0, 100, config.volume)
+    local rate = Slider('Speed', 347, -10, 10, config.rate)
+    local discordMic = Check('Speak my public and team chat through DJ Discord Mic', 383, config.discordMic)
+    local monitor = Check('Hear my Discord speech on this PC', 412, config.discordMonitor)
     local function VoiceSettings()
         return {
             speechEngine = engine:GetItem() == 2 and 'windows' or 'kokoro',
@@ -379,6 +380,7 @@ function Open(parent)
         draft.seconds, draft.nicknames, draft.fontSize = value, names:GetText(), size
         draft.simulation, draft.sound = simulation(), sound()
         draft.discordMic = discordMic()
+        draft.discordMonitor = monitor()
         draft.speech, draft.speechMode, draft.speakNames = speech(), modes[mode:GetItem()], speakNames()
         return Commands(draft)
     end

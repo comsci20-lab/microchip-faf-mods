@@ -1,10 +1,11 @@
 name = 'microchipChatToaster'
 uid = '735e3254-ea09-47af-9340-4b98ff696f41'
-version = 23
+version = 24
 description = [[
 Hear incoming chat, dictate replies in live games and send resources from popups. Optional voice commands require the updated Windows FAF RE client and local Whisper helper. Optional speech runs offline with a compatible Windows FAF RE build. Kokoro AI also needs the local voice helper. Optional outgoing speech requires DJ Discord Mic and VB-CABLE.
 
 Features
+- Optionally hear your outgoing Discord speech on your default speakers or headphones at the same time.
 - Speak your own typed public and team messages through DJ Discord Mic. Private messages and replay chat are excluded.
 - Dictate team, public or private chat by push to talk, wake word or a popup reply. No voice sending in replays or while observing.
 - Review the transcript and recipient, cancel, or send. Only clear, explicit ally messages can optionally skip preview.
@@ -31,7 +32,7 @@ Features
 - Save changes or close without saving from any settings page.
 
 Configuration
-Start DJ Discord Mic and select CABLE Output in Discord. Press Ctrl+Shift+M, open Speech, tick Speak my public and team chat through DJ Discord Mic and Save. Off by default. Everyone in your voice channel may hear team chat.
+Start DJ Discord Mic and select CABLE Output in Discord. Press Ctrl+Shift+M, open Speech, tick Speak my public and team chat through DJ Discord Mic and Save. For local playback also tick Hear my Discord speech on this PC. Both options are off by default. Everyone in your voice channel may hear team chat.
 Press Ctrl+Shift+M and open Commands. Install tools/chat-voice/install.py from the client repository with Python 3.12. Voice commands are off by default. Hold Mouse 4 or choose another key. Say Team, Reply, All chat or Message followed by a player name and your message. In wake mode start each command with Commander. Click Send or Cancel to review. Microphone testing never sends. Wake mode listens while the live game has focus.
 Open UI Mods Options with UI Mod Tools or press Ctrl+Shift+M. Under Speech, enable reading and choose a voice. Speech is off by default. Kokoro starts with Heart. Under Names, choose a player and a Kokoro voice. Say it like is optional. Click Test name to preview. Choose Use Speech settings to restore the default voice. Save applies all pages to your profile. Close discards edits. Requires the current FAF ChatController. Windows speech needs an installed voice and Microchip speech support in FAF RE.
 

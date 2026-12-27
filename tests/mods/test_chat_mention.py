@@ -88,6 +88,7 @@ class PopupDeliveryTests(unittest.TestCase):
             local mention = import('/mods/Microchip-Chat-Mention/modules/mentions.lua')
             mention.Settings().discordMic = true
             Send('public')
+            mention.Settings().discordMonitor = true
             SessionSendChatMessage({}, {Chat=true, to='allies', text='team'})
             SessionSendChatMessage({}, {Chat=true, to=2, text='secret'})
             Send('/command')
@@ -99,7 +100,8 @@ class PopupDeliveryTests(unittest.TestCase):
             observer = false
             mention.Settings().discordMic = false
             Send('disabled')
-            assert(#sent == 9 and #mic == 2 and mic[1] == 'public' and mic[2] == 'team')
+            assert(#sent == 9 and #mic == 2 and mic[1] == 'public' and mic[2] == string.char(1)..'DJM'..string.char(1)..'team')
+            assert(sent[3].text == 'team')
         ''')
 
     def frame(self, when):
