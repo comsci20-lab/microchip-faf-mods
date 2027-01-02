@@ -1,10 +1,10 @@
-# Microchop advanced F11 - version 4
+# Microchip Advanced F11 - version 13
 
 The UI-only mod replaces the contents of the game's Connectivity window with a table in the existing metallic game frame. Press F11 to open or close it.
 
 ## Table and ranking
 
-Remote players are ranked **worst waiting percentage first**, then longest wait, with names as a stable tie-breaker. Ping does not determine the ranking. Your own row is separate and unranked. Disconnected peers are listed last.
+Remote players are ranked **highest total wait first**, then recent wait percentage and longest wait, with names as a stable tie-breaker. Ping does not determine the ranking. Your own row is separate and unranked. Disconnected peers are listed last.
 
 - **Time waiting:** percentage of observed active gameplay, within the trailing 30 wall-clock seconds, during which your engine needed its next simulation update but that peer's commands or confirmations were missing.
 - **Longest wait:** longest continuous such interval inside that window, in milliseconds. A continuing wait is clipped to the 30-second window.
@@ -22,11 +22,11 @@ Longest-wait display colours use provisional thresholds: below 100 ms green, bel
 
 1. Close the game.
 2. Copy `Microchip-F11-Lag-Connectivity-Screen` to the normal FAF UI Mods folder.
-3. Use a Microchip-enabled x64 faf-re engine with passive wait diagnostics. Whole-game totals additionally require `gameWaitSeconds` and `gameWaitPercent`. The current installed custom build already supplies these; version 4 needs no engine change. Classic peers need no update.
-4. Enable **Microchop advanced F11** in your UI mod manager and launch a new game.
-5. Open F11. No rebuild is needed for other players.
+3. Enable the mod in the UI mod manager and press F11 during a game. Only you need the mod.
 
-The version 4 ZIP contains the UI mod only. Reinstalling a stock upstream engine removes this custom measurement API; the mod will then display unavailable timing. Existing builder choices and the local checksum toggle are separate features.
+Classic FAF supplies basic readings. On FAF-RE, the mod matches each peer to the player account ID in `ScfaNet_Links()`. The second line shows route, packet loss and cumulative resends when available. Server sessions retain the session ping because a server connection does not measure a direct link to another player.
+
+Timing uses the optional `waits` table by session index or the Microchip fork's `fafReNetwork` extension. Without either, wait fields show dashes. The optional chat reply distinguishes a local loss reading from a measured stall.
 
 ## How it is measured
 

@@ -34,7 +34,7 @@ local function SetColour(label, value)
     label.microchipColour = value
 end
 function PingUpdate()
-    local clients = getClients() or {}
+    local clients = LagLinks.Snapshot(getClients() or {})
     local labels = tracker:Update(clients, GetSystemTimeSeconds())
     local ranked = LagLinks.Ranked(clients)
     local observed = 0
@@ -46,7 +46,7 @@ function PingUpdate()
             SetText(localRow, tostring(client.name or 'You') .. ' (You) - Local player - max speed '
                 .. LagLinks.FormatSpeed(rate) .. (isSlowest and '  (slowest)' or ''))
             SetColour(localRow, isSlowest and 'ffff5555' or 'ffffffff')
-            local data = client.fafReNetwork or {}
+            local data = client.linkWait or client.fafReNetwork or {}
             observed = data.waitObservedSeconds or 0
         end
     end
@@ -57,6 +57,7 @@ function PingUpdate()
             local client = item.client
             SetText(slot.name, tostring(index) .. '  ' .. string.sub(tostring(client.name or 'Player'), 1, 25))
             SetText(slot.note, labels[item.id] or '')
+            SetText(slot.link, LagLinks.LinkText(client))
             SetColour(slot.note, 'ffffaa66')
             local band = Bands and Bands.ColourForName(client.name)
             SetColour(slot.name, client.connected and (band or 'ffffffff') or 'ffff5555')
@@ -87,7 +88,7 @@ function PingUpdate()
             slot.bg:Hide()
         end
     end
-    if observed <= 0 then SetText(notice, 'Wait timing unavailable: requires the updated faf-re engine.')
+    if observed <= 0 then SetText(notice, 'No wait samples yet. Timing requires a compatible FAF-RE build.')
     elseif observed < 29.9 then SetText(notice, string.format('Collecting wait history: %.0f / 30 seconds. Shared waits can overlap.', observed))
     else SetText(notice, 'Most total wait first. Shared waits overlap; network or CPU delays can cause waits.') end
 end
@@ -136,7 +137,7 @@ function CreateUI()
         local bg = Bitmap(group, UIUtil.UIFile('/scx_menu/panel-brd/conn-bg.dds'))
         bg.Width:Set(1000); bg.Height:Set(rowHeight)
         Layout.AtLeftTopIn(bg, group, 0, 55 + (i - 1) * rowHeight)
-        rows[i] = {bg = bg, name = Text(bg, '', 17, 10, 2), note = Text(bg, '', 12, 10, 24),
+        rows[i] = {bg = bg, name = Text(bg, '', 17, 10, 2), note = Text(bg, '', 12, 10, 24), link = Text(bg, '', 12, 310, 24),
             recent = Text(bg, '', 17, 230, 2), percent = Text(bg, '', 17, 310, 2), game = Text(bg, '', 17, 380, 2),
             total = Text(bg, '', 17, 475, 2), average = Text(bg, '', 17, 575, 2), longest = Text(bg, '', 17, 670, 2), ping = Text(bg, '', 17, 800, 2),
             speed = Text(bg, '', 17, 880, 2)}

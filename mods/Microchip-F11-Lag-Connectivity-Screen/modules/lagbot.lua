@@ -36,7 +36,7 @@ function ReplyText(ranked, format, slowest)
             recent = row
         end
     end
-    local hasTotal = top and top.totalWaitSeconds and top.totalWaitSeconds > 0
+    local hasTotal = top and top.client.connected ~= false and top.totalWaitSeconds and top.totalWaitSeconds > 0
     local simText = ''
     if slowest and slowest.names and table.getn(slowest.names) > 0 then
         local rate = slowest.rate >= 0 and ('+' .. string.format('%d', slowest.rate)) or string.format('%d', slowest.rate)
@@ -47,6 +47,18 @@ function ReplyText(ranked, format, slowest)
             more > 0 and (' +' .. more) or '', rate)
     end
     if not hasTotal and not recent then
+        local worst, loss
+        for _, row in ipairs(ranked or {}) do
+            local client = row.client
+            local link = client and client.connected and client.link
+            if link and link.connected and type(link.loss) == 'number' and link.loss <= 100
+                and link.loss > (loss or 0) then
+                worst, loss = client, link.loss
+            end
+        end
+        if worst then
+            return string.format('Bot: No measured stall. My link to %s shows %.1f%% loss.', tostring(worst.name), loss) .. simText
+        end
         return 'Bot: No lag measured yet.' .. simText
     end
     local text = 'Bot:'
@@ -59,6 +71,11 @@ function ReplyText(ranked, format, slowest)
             tostring(recent.client.name or 'Player'), format(recent.recentWaitSeconds))
     else
         text = text .. ' Last 30s: nobody.'
+    end
+    local focus = recent or top
+    local link = focus.client.link
+    if link and link.connected and type(link.loss) == 'number' and link.loss >= 0 and link.loss <= 100 then
+        text = text .. string.format(' My link to %s: %.1f%% loss.', tostring(focus.client.name), link.loss)
     end
     return text .. simText
 end
@@ -94,7 +111,7 @@ function Receive(text, to)
     lastReply = now
     local ok, problem = pcall(function()
         local LagLinks = import('/mods/Microchip-F11-Lag-Connectivity-Screen/modules/analysis.lua')
-        local clients = GetSessionClients() or {}
+        local clients = LagLinks.Snapshot(GetSessionClients() or {})
         local reply = ReplyText(LagLinks.Ranked(clients), LagLinks.FormatWaitDuration, SlowestPlayers(clients, LagLinks))
         local chat = import('/lua/ui/game/chat/ChatController.lua')
         local army = GetArmiesTable()

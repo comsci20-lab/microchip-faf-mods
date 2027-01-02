@@ -24,6 +24,37 @@ class F11Tests(unittest.TestCase):
             rows[1]['fafReNetwork']['buffers'] = buffers
         return self.lua.table_from(rows, recursive=True)
 
+    def test_native_links_join_by_uid_and_leave_session_untouched(self):
+        clients = self.clients(bridge=False)
+        self.lua.execute("""function ScfaNet_Links() return {peers={
+            {id="3",login="Bob",rtt=90,connected=true},
+            {id="2",rtt=55,loss=1.25,resends=7,connected=true,path="relayed"}
+        }} end""")
+        rows = self.core.Snapshot(clients)
+        self.assertEqual(rows[2].ping, 55)
+        self.assertEqual(rows[3].ping, 90)
+        self.assertEqual(clients[2].ping, 30)
+        self.assertIn("Relay   Loss 1.2%   Resends 7", self.core.LinkText(rows[2]))
+        self.assertFalse(self.core.Ranked(rows)[1].measured)
+
+    def test_wait_extension_and_fallback(self):
+        clients = self.clients()
+        self.lua.execute("""function ScfaNet_Links() return {waits={[2]={
+            waitVersion=1,waitObservedSeconds=20,waitPercent=10,longestWaitMs=50}}} end""")
+        rows = self.core.Snapshot(clients)
+        self.assertEqual(self.core.Ranked(rows)[1].recentWaitSeconds, 2)
+        self.assertEqual(rows[2].fafReNetwork.dispatched, 100)
+        self.lua.execute("function ScfaNet_Links() error('not available') end")
+        self.assertEqual(self.core.Snapshot(clients)[2].ping, 30)
+
+    def test_stale_or_ambiguous_links_do_not_override_ping(self):
+        clients = self.clients()
+        for mode, ids in [('server', [2]), ('peer', [2, 2]), ('peer', [35])]:
+            self.lua.globals().snapshot = self.lua.table_from(dict(mode=mode, peers=[
+                dict(id=i, rtt=1, connected=True) for i in ids]), recursive=True)
+            self.lua.execute("function ScfaNet_Links() return snapshot end")
+            self.assertEqual(self.core.Snapshot(clients)[2].ping, 30)
+
     def update(self, clients, now):
         return self.tracker.Update(self.tracker, clients, now)
 
@@ -146,7 +177,7 @@ class F11Tests(unittest.TestCase):
         self.assertIn('Avg wait', text)
         self.assertIn('30.0s', text)
         self.assertIn('Ping', text)
-        self.assertIn('Wait timing unavailable: requires the updated faf-re engine.', text)
+        self.assertIn('No wait samples yet. Timing requires a compatible FAF-RE build.', text)
         g.writes = 0
         g.PingUpdate()
         self.assertEqual(g.writes, 0)
@@ -256,6 +287,14 @@ class LagBotTests(unittest.TestCase):
     def test_ignores_complaints_and_bot_replies(self):
         for text in ('this lag', 'bit laggy', 'lag fest', 'flag the nuke?', 'Bot: Top lagger is Bob (5.0s).', None):
             self.assertFalse(self.g.IsLagQuestion(text), text)
+
+    def test_packet_loss_alone_is_not_a_stall(self):
+        rows = self.lua.table_from([dict(client=dict(name="Pat", connected=True,
+            link=dict(connected=True, loss=2.5)))], recursive=True)
+        self.assertEqual(self.g.ReplyText(rows, str),
+                         "Bot: No measured stall. My link to Pat shows 2.5% loss.")
+        rows[1].totalWaitSeconds = 3
+        self.assertIn("My link to Pat: 2.5% loss.", self.g.ReplyText(rows, str))
 
     def test_reply_names_top_lagger(self):
         fmt = self.lua.eval('function(s) return s .. "s" end')

@@ -75,6 +75,47 @@ end
 local function Finite(value)
     return type(value) == 'number' and value == value and math.abs(value) < 1000000000
 end
+-- Match links by account ID. Session indices are only valid for the waits table.
+function Snapshot(clients)
+    local read = rawget(_G, 'ScfaNet_Links')
+    if type(read) ~= 'function' then return clients end
+    local ok, links = pcall(read)
+    if not ok or type(links) ~= 'table' then return clients end
+    local peers = {}
+    if type(links.peers) == 'table' and links.mode ~= 'server' then
+        for _, peer in pairs(links.peers) do
+            if type(peer) == 'table' and peer.id and tonumber(peer.id) and tonumber(peer.id) > 0 then
+                local key = tostring(peer.id)
+                if peers[key] == nil then peers[key] = peer else peers[key] = false end
+            end
+        end
+    end
+    local result = {}
+    for index, original in pairs(clients) do
+        local client = {}
+        for k, v in pairs(original) do client[k] = v end
+        result[index] = client
+        local wait = type(links.waits) == 'table' and links.waits[index]
+        if type(wait) == 'table' and wait.waitVersion == 1 then client.linkWait = wait end
+        local peer = not client['local'] and peers[tostring(client.uid)]
+        if peer and client.connected then
+            client.link = peer
+            if peer.connected and Finite(peer.rtt) and peer.rtt >= 0 then client.ping = peer.rtt end
+        end
+    end
+    return result
+end
+
+function LinkText(client)
+    local p = client.link
+    if not p then return '' end
+    if p.connected == false then return 'Link down' end
+    local path = p.path == 'direct' and 'Direct' or p.path == 'relayed' and 'Relay' or p.path == 'steam' and 'Steam' or 'Link'
+    if Finite(p.loss) and p.loss >= 0 and p.loss <= 100 then path = path .. string.format('   Loss %.1f%%', p.loss) end
+    if Finite(p.resends) and p.resends >= 0 then path = path .. string.format('   Resends %.0f', p.resends) end
+    return path
+end
+
 function FormatWaitDuration(seconds)
     if not Finite(seconds) or seconds < 0 then return '--' end
     local tenths = math.floor(seconds * 10 + 0.5)
@@ -86,7 +127,7 @@ function Ranked(clients)
     local rows = {}
     for id, client in pairs(clients or {}) do
         if not client['local'] then
-            local data = type(client.fafReNetwork) == 'table' and client.fafReNetwork or {}
+            local data = client.linkWait or (type(client.fafReNetwork) == 'table' and client.fafReNetwork or {})
             local valid = data.waitVersion == 1 and Finite(data.waitObservedSeconds) and data.waitObservedSeconds > 0
                 and Finite(data.waitPercent) and data.waitPercent >= 0 and data.waitPercent <= 100.001
                 and Finite(data.longestWaitMs) and data.longestWaitMs >= 0 and data.longestWaitMs <= 30000.001
@@ -145,5 +186,5 @@ function SlowestSpeed(clients)
     if slowest and slowest < fastest then return slowest end
     return nil
 end
-return {New = New, Ranked = Ranked, FormatWaitDuration = FormatWaitDuration,
+return {Snapshot = Snapshot, LinkText = LinkText, New = New, Ranked = Ranked, FormatWaitDuration = FormatWaitDuration,
     MaxSpeed = MaxSpeed, FormatSpeed = FormatSpeed, SlowestSpeed = SlowestSpeed}
